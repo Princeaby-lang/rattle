@@ -5946,7 +5946,9 @@ fn command(kernel: Option<kernel::Given>) -> ExitCode {
     if matches!(
         args.first().map(String::as_str),
         Some("help" | "--help" | "-h")
-    ) {
+    ) || (args.first().map(String::as_str) == Some("--version")
+        && args[1..].iter().any(|a| a == "--help" || a == "-h"))
+    {
         out.line(format_args!("{}", usage_text(registry)));
         return out.ends(ExitCode::SUCCESS);
     }
