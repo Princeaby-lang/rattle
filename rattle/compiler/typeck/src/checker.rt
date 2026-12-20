@@ -424,8 +424,14 @@ impl<'src> Checker<'src> {
     }
 
     #[inline]
+    fn name_text_of(&self, span: Span) -> &'src [u8] {
+        let text = self.text_of(span);
+        text.strip_prefix(b"r#").unwrap_or(text)
+    }
+
+    #[inline]
     fn spells(&self, span: Span, name: syntax::Ident<'src>) -> bool {
-        self.text_of(span) == name.as_str().as_bytes()
+        same_spelling(self.text_of(span), name.as_str().as_bytes())
             && (self.have_same_origin(span, self.at(name.span()))
                 || self.is_captured(span, self.at(name.span())))
     }
@@ -463,7 +469,9 @@ impl<'src> Checker<'src> {
         for index in (0..names.len()).rev() {
             let variable = names[index];
             let declared = self.cx.declaration(variable).name();
-            if self.text_of(declared) == self.text_of(name) && self.is_captured(declared, name) {
+            if self.name_text_of(declared) == self.name_text_of(name)
+                && self.is_captured(declared, name)
+            {
                 return Some(variable);
             }
         }
@@ -489,7 +497,7 @@ impl<'src> Checker<'src> {
     fn name_from(&self, name: Span, start: usize) -> Option<Variable>
         ensures { IfSome result (HasVariable self.now.cx) }
     {
-        let text = self.text_of(name);
+        let text = self.name_text_of(name);
         let names = self.cx.names();
         if names.len() > SHALLOW
             && let Some(deep) = self.deep_name_from(name, start)
@@ -508,7 +516,7 @@ impl<'src> Checker<'src> {
     fn deep_name_from(&self, name: Span, start: usize) -> Option<Variable>
         ensures { IfSome result (HasVariable self.now.cx) }
     {
-        let text = self.text_of(name);
+        let text = self.name_text_of(name);
         let mut index = self.deep_names.last(text)?;
         while index >= start {
             if let Some(&variable) = self.cx.names().get(index)
@@ -526,9 +534,7 @@ impl<'src> Checker<'src> {
         requires { HasVariable self.now.cx variable }
     {
         let declared = self.cx.declaration(variable).name();
-        declared.len() == name.len()
-            && self.text_of(declared) == text
-            && self.have_same_origin(declared, name)
+        self.name_text_of(declared) == text && self.have_same_origin(declared, name)
     }
 
     /// Brings a variable into scope.
@@ -539,7 +545,7 @@ impl<'src> Checker<'src> {
     {
         let position = self.cx.names().len();
         if position >= SHALLOW {
-            let text = self.text_of(self.cx.declaration(variable).name());
+            let text = self.name_text_of(self.cx.declaration(variable).name());
             self.deep_names.set(position, text);
         }
         self.cx.keep_name(variable);
@@ -754,5 +760,22 @@ fn is_named(path: syntax::Path, name: &str) -> bool {
     match path.as_ident() {
         Some(ident) => ident.as_str() == name,
         None => false,
+    }
+}
+
+fn same_spelling(first: &[u8], second: &[u8]) -> bool {
+    if first == second {
+        return true;
+    }
+    let first_bare = first.strip_prefix(b"r#").unwrap_or(first);
+    let second_bare = second.strip_prefix(b"r#").unwrap_or(second);
+    if first_bare == second_bare {
+        return true;
+    }
+    match (first.strip_prefix(b"'"), second.strip_prefix(b"'")) {
+        (Some(a), Some(b)) => {
+            a.strip_prefix(b"r#").unwrap_or(a) == b.strip_prefix(b"r#").unwrap_or(b)
+        }
+        _ => false,
     }
 }

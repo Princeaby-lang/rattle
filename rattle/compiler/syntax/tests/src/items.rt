@@ -461,3 +461,41 @@ fn many_clauses_fit_on_a_line() {
     let text = format!("fn f() {};", "requires { a } ".repeat(400_000));
     assert!(syntax::parse_file(&text).errors().is_empty());
 }
+
+#[test]
+fn raw_identifiers_and_lifetimes() {
+    let file = syntax::parse_file(
+        "fn r#foo<'r#type, 'r#a>(r#ensures: &'r#type u64, r#ghost: &'r#a u64, r#type: &'r#static u64) -> u64 { 'r#loop: loop { break 'r#loop r#ensures; } }",
+    );
+    assert!(file.errors().is_empty(), "{:?}", file.errors());
+    let ItemKind::Function(function) = file.items().get(0).expect("item").kind() else {
+        panic!("expected function");
+    };
+    assert_eq!(function.name().as_str(), "foo");
+    assert_eq!(function.name().raw_str(), "r#foo");
+    assert_eq!(function.name().bare(), "foo");
+
+    let g0 = function.generics().get(0).expect("lifetime 0");
+    let g1 = function.generics().get(1).expect("lifetime 1");
+    assert_eq!(g0.name().as_str(), "'r#type");
+    assert_eq!(g1.name().as_str(), "'r#a");
+
+    let params = function.parameters();
+    let expected = [
+        ("ensures", "r#ensures"),
+        ("ghost", "r#ghost"),
+        ("r#type", "r#type"),
+    ];
+    for (index, (canon, raw)) in expected.iter().enumerate() {
+        let syntax::Parameter::Pattern { pattern, .. } = params.get(index).expect("param") else {
+            panic!("expected pattern param");
+        };
+        let name = match pattern.kind() {
+            syntax::PatternKind::Path(path) => path.as_ident().expect("ident path"),
+            syntax::PatternKind::Binding { name, .. } => name,
+            _ => panic!("expected ident pattern"),
+        };
+        assert_eq!(name.as_str(), *canon);
+        assert_eq!(name.raw_str(), *raw);
+    }
+}

@@ -628,11 +628,30 @@ impl<'a> Ident<'a> {
         self.node().span()
     }
 
+    /// As written in source, including any `r#` prefix.
     #[inline]
-    pub fn as_str(self) -> &'a str
+    pub fn raw_str(self) -> &'a str
         ensures { result.now ≡ ident_of self }
     {
         self.node().text()
+    }
+
+    /// Canonical spelling: drops `r#` before ordinary identifiers and `.rt`-only contract words
+    /// so `r#foo` and `foo` (or `r#ghost` and `ghost` in `.rs`) share one name, while hard
+    /// keywords like `r#type` keep their `r#` prefix.
+    #[inline]
+    pub fn as_str(self) -> &'a str {
+        let text = self.node().text();
+        if let Some(bare) = text.strip_prefix("r#")
+            && matches!(
+                crate::keyword::word_kind(bare.as_bytes()),
+                TokenKind::Identifier | TokenKind::Ensures | TokenKind::Ghost | TokenKind::Requires
+            )
+        {
+            bare
+        } else {
+            text
+        }
     }
 
     /// With no `r#`, as a file, a symbol or a printed name has it.
