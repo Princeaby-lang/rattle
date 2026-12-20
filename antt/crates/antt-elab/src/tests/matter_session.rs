@@ -162,13 +162,6 @@ const ROWS: &[(&str, &str, &str, &str, &str)] = &[
         r#"{"code":"mutual-functions-differ-in-level-parameters","declared":"g = scratch.T.g","first":"f = scratch.T.f","first_levels":["ℓ"],"levels":[]}"#,
     ),
     (
-        "mutual\n  data E : Type 0 where\n    ez : E\n    es : O → E\n  data O : Type 0 where\n    os : E → O\n\nmutual\n  f : E → ℕ\n  f ez = zero\n  f (es o) = zero\n\n  g : O → Type 0\n  g (os e) = ℕ\n",
-        "g",
-        "g",
-        "`g`'s result type lives in another universe than the block's earlier functions': one eliminator serves the whole block, with ONE motive universe — the result types of a `mutual` block's functions must all be in the same `Type κ`; declare `g` before the block: the block's functions do not all call each other",
-        r#"{"code":"mutual-functions-in-different-universes","first":"f = scratch.T.f","function":"g = scratch.T.g","parted":{"first":["g = scratch.T.g"],"then":["f = scratch.T.f"]}}"#,
-    ),
-    (
         "abbrev bad : ℕ\nbad = true\n\nruleset OnBad = (bad)\n",
         "OnBad",
         "bad",

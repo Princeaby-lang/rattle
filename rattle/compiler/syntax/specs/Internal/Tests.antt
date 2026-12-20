@@ -8,12 +8,12 @@ from Rattle.syntax.specs.Input use size
 from Rattle.syntax.specs.Lookahead use
     Test, at, at_byte, at_list_end, at_word, non, second_is, third_is, ◌and◌, ◌or◌
 from Rattle.syntax.types use
-    And, AndAnd, Async, Bang, CloseBrace, CloseBracket, CloseFragment, CloseParen, Colon,
+    And, AndAnd, As, Async, Bang, CloseBrace, CloseBracket, CloseFragment, CloseParen, Colon,
     ColonColon, Comma, Const, Crate, Do, Dot, DotDot, DotDotEq, End, Ensures, Enum, Eq, Extern,
-    False, FatArrow, Final, Fn, For, Ge, Ghost, Identifier, If, Impl, In, Lifetime, Loop, Lt, Match,
-    Minus, Mod, Mut, Number, OpenBlock, OpenBlockLike, OpenBrace, OpenBracket, OpenParen, OpenPath,
-    OpenType, Pound, Pub, Question, Quoted, Ref, Requires, SelfType, SelfValue, Semicolon, Shl,
-    Star, Static, Struct, Super, Trait, True, TypeKeyword, Underscore, Unsafe, Use, While
+    False, FatArrow, Final, Fn, For, Ge, Ghost, Gt, Identifier, If, Impl, In, Lifetime, Loop, Lt,
+    Match, Minus, Mod, Mut, Number, OpenBlock, OpenBlockLike, OpenBrace, OpenBracket, OpenParen,
+    OpenPath, OpenType, Pound, Pub, Question, Quoted, Ref, Requires, SelfType, SelfValue, Semicolon,
+    Shl, Shr, Star, Static, Struct, Super, Trait, True, TypeKeyword, Underscore, Unsafe, Use, While
 from RattleLemmas.Text use codes
 from native.Bool use leb
 
@@ -75,7 +75,7 @@ at_bound =
     at Lifetime
     or at OpenParen
     or at Question
-    or at For
+    or at For and non (second_is Quoted)
     or at Use and second_is Lt
     or at_plain_path and non at_clause and non at_logic
 
@@ -206,3 +206,20 @@ at_ghost_use = at Ghost and second_is OpenBrace
 
 abbrev pub at_extern_crate : Test
 at_extern_crate = at Extern and second_is Crate
+
+-- After `impl`, `<` may start either generics or a qualified path such as `<T as Trait>::Assoc`.
+abbrev pub at_impl_generics : Test
+at_impl_generics =
+    at Lt
+    and (second_is Lifetime
+        or second_is Const
+        or second_is Pound
+        or second_is Gt
+        or second_is Shr
+        or second_is Identifier
+          and non (third_is As
+              or third_is ColonColon
+              or third_is Lt
+              or third_is Shl
+              or third_is OpenParen
+              or third_is Bang))

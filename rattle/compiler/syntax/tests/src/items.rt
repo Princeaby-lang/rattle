@@ -341,6 +341,26 @@ fn an_item_in_a_body_ends_where_it_would_in_a_file() {
 }
 
 #[test]
+fn an_impl_without_generics_may_start_with_a_qualified_path() {
+    for text in [
+        "impl <() as X>::V {}",
+        "impl <T as Trait>::Assoc {}",
+        "impl <<T as A>::B as C>::D {}",
+        "impl <a::T as X>::V {}",
+        "impl <Vec<u8> as X>::V {}",
+        "impl<T> <T as X>::V {}",
+        "impl<'a> A<'a> {}",
+        "impl<const N: usize> A<N> {}",
+        "impl<> A {}",
+        "impl A for B {}",
+    ] {
+        let file = syntax::parse_file(text);
+        assert!(file.errors().is_empty(), "{text}");
+        assert_eq!(file.items().len(), 1, "{text}");
+    }
+}
+
+#[test]
 fn a_name_in_an_item_in_a_body_starts_no_clause() {
     check_in_body("macro_rules! spec {}");
     check_in_body("impl<T> always {}");

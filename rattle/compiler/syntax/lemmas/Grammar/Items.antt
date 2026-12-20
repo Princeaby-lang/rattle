@@ -14,7 +14,8 @@ use Rattle.syntax.specs.Internal.Productions as M
 from Rattle.syntax.specs.Internal.Roles use is_named, part_fits
 use Rattle.syntax.specs.Internal.Steps as S
 from Rattle.syntax.specs.Internal.Tests use
-    at_extern_crate, at_ghost_use, at_macro_item, at_macro_rules, at_plain_path, at_restart
+    at_extern_crate, at_ghost_use, at_impl_generics, at_macro_item, at_macro_rules, at_plain_path,
+    at_restart
 from Rattle.syntax.specs.Internal.Tree use Shape
 from Rattle.syntax.specs.Lemmas.Grammar.Building use Makes, one_of, promise_of
 from Rattle.syntax.specs.Lemmas.Grammar.Calculus use
@@ -66,10 +67,13 @@ impl_types =
         >> (after Bang (group >> close start Form.MacroType >> absent) ∣ optional For ty))
     ∣ ty >> absent
 
+abbrev impl_generics : Rule
+impl_generics = at_impl_generics ⇒ generic_list ∣ node Form.List nothing
+
 abbrev impl_item_steps : Rule
 impl_item_steps = node Form.Impl (
     expect Impl
-    >> generic_list
+    >> impl_generics
     >> (at Bang or at Question ⇒ keep ∣ absent)
     >> impl_types
     >> optional As (token Identifier)
