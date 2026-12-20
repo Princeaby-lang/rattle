@@ -505,9 +505,19 @@ static long first_processor(int *processor, int *node) {
 
 // The message names no peer and sets no protocol option.
 static int stays(struct msghdr *m) {
-  struct cmsghdr *c = m->msg_control ? CMSG_FIRSTHDR(m) : NULL;
-  while (c != NULL && c->cmsg_level == SOL_SOCKET) c = CMSG_NXTHDR(m, c);
-  return m->msg_name == NULL && c == NULL;
+  if (m->msg_name != NULL) return 0;
+  if (m->msg_control == NULL) return 1;
+  size_t pos = 0;
+  while (m->msg_controllen - pos >= sizeof(struct cmsghdr)) {
+    struct cmsghdr c;
+    memcpy(&c, (const char *)m->msg_control + pos, sizeof c);
+    if (c.cmsg_len < sizeof(struct cmsghdr) || c.cmsg_len > m->msg_controllen - pos) return 1;
+    if (c.cmsg_level != SOL_SOCKET) return 0;
+    size_t step = (c.cmsg_len + sizeof(size_t) - 1) & ~(sizeof(size_t) - 1);
+    if (step < c.cmsg_len || step > m->msg_controllen - pos) break;
+    pos += step;
+  }
+  return 1;
 }
 
 // During the call, this word of the request at a[3] points to a[2], the copy of the buffer.
