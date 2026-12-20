@@ -267,7 +267,11 @@ keyword_expr structs =
         (is Ast.async_closure <· any_token · closure structs)
     ∣ "async" ⇒ is Ast.async · flag "move" · clauses · block
     ∣ when (next "#")
-        (hints true >>= λ _. when (next "|" or next "||" or next "move") (closure structs) ∣ fail)
+        (hints true >>= λ _.
+          when (next "async" and closure_is_second)
+            (is Ast.async_closure <· any_token · closure structs)
+          ∣ when (next "|" or next "||" or next "move") (closure structs)
+          ∣ fail)
     ∣ fail
 
 unfoldable pub primary : (structs : Bool) → Rule (Ast Sort.expr)
