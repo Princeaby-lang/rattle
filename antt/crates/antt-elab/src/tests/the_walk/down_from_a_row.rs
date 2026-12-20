@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Down from a module that another passes on, where the file could not write the lower module's own path: its library does not declare that module's, or a module above it is private.
 //! On a `use` line as in a term. A library's declared dependencies bound the first name of a path, and nothing else.

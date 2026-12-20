@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A path starts beside this file, or else in the folder of the module around it.
 

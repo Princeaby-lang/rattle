@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What has been written is held to what it was written from: no variable stands where another was found. In every build this
 //! is asked of what typing does not force, of which the kernel would take another; in test builds of all.

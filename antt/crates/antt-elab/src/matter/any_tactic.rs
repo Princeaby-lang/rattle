@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What antt itself finds of a call of ANY tactic, its own or a plug-in's, while the tactic runs. This file is the home of no kind: these go by the arm [`super::Matter::ByATactic`], as what a
 //! tactic's own code finds does, and are declared by the form of `shaped!` that a plug-in's author uses.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A tactic's refusals and notes, as data. The codes and the names of their fields are those of docs/elaborator/codes.
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Who can name what (docs/packaging.md §1): `pub`, `use` trees, `pub use`, `mod` lines and the tree,
 //! fields, and one name for one thing in a module. In-memory libraries stand in for a project's.

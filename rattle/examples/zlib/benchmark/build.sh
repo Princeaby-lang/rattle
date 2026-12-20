@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Builds the other codecs in build, and puts their drivers in programs.
 set -euo pipefail

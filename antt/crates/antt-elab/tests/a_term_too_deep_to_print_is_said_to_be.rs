@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The plain printer goes as deep as the term that it prints, and whoever makes one hands it the
 //! stack budget of the thread that prints (`antt_text::print::Printer::new`). Here a text is checked

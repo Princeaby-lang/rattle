@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What an equation leaves open, and the sources that settle it, the strongest first: givens at record types, the place, other givens,
 //! units and instances, checks that waited, side conditions, givens by a late fit.

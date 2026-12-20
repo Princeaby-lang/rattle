@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- As Dropped, with a HIDDEN module parameter before the visible one: Agda drops both from every
 -- call of the projection-like function, and the converter writes both back.

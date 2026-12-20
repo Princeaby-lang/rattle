@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `coe` and `hcom`: which rule applies. The right sides are in kan_type.rs and kan_data.rs.
 //! Composites nest deeply, so the way from `compute` to `hcom_plain` is inlined into one small frame.

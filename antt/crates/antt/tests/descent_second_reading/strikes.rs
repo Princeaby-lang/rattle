@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! That the test bites. A strike is a small program that the reading must not justify, read as the
 //! trees' texts are: it must find a way round, which is RED as soon as antt admits the function. Most

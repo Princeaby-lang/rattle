@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! THE INDEX of a part, and its SHELF: so that a check pays for what it reaches of a part, and not for all that the part holds.
 //!

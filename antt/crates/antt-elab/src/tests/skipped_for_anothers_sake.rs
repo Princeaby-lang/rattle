@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A declaration that fails only because something else was not admitted is skipped for that other's sake, whoever asked for the other thing: a
 //! term, a tactic, the reading of a recursive call, the clause compiler (spec §5.7, "Skipped for another's sake"). So where a limit stopped

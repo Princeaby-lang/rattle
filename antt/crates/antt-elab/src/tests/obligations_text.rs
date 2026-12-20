@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `report::obligations_text`: what `antt check` prints for the obligations of one declaration (an
 //! implicit argument, a level or a `_` that nothing determined), and what a program that hosts antt

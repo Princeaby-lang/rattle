@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Features of the language, held over the cache: tactics and sets
 //! of lemmas, `unfolding` lines and the marks `unfoldable` and `abbrev`, `pub`, `use` and `mod`, `do`, quoted texts, a constructor behind

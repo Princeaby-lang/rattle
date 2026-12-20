@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Each of these makers gives the default limits on the stack budget that it is handed:
 //! `Limits::on`, `Globals::on`, `CheckOptions::on` and `antt_text::Session::on_stack`. `CheckOptions::under` gives the

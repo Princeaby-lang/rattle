@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The limits bound a task's TIME, for SURFACE texts. Each text here stays inside its step limit and
 //! invites a checker to go over something long, again and again, for no step. Elaboration and the kernel admit each, and soon.

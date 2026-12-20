@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Attacks on who may name what under a plug-in's root (docs/packaging.md §1). The attacker writes a
 //! text (a file, or the text of a plug-in's module), or data that a host takes from an author: the path of a `use` line, the name of

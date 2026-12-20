@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Lean computes a cast along any proof of `a = a` (its rule K), and antt only between equal closed values. This file rewrites bodies so that
 //! they compute without that: it drops a cast whose two ends convert, makes a case analysis through equations on an indexed family direct,

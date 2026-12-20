@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A group's saved record, and a cached module's file, go into the kernel whole or not at all.
 //! Where the kernel refuses a later item of one, nothing of it stays, and the group or

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What is derived from a declaration: the functions of the proof's rules under their own names, on open texts.
 //! Lists are LIST nodes; `s` is σ, `ms` and `qs` are the motives and the methods, `xs` and `hs` the fields and their hypotheses.

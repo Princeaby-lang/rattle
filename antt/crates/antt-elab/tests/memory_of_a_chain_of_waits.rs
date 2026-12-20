@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What elaboration holds at once is in proportion to a chain of waiting comparisons, not to its
 //! square. In a chain each comparison waits for a blank (`_`, a metavariable), and its

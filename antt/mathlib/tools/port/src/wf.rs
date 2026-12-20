@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Well-founded definitions: eq_def from the fixed point's equation, by the cases that the step makes; and the step in the function form of elim.
 use crate::clauses::{iota, pattern, split, Case, CLAUSES};

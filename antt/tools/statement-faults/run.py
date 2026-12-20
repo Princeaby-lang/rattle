@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """Plants faults in a copy of antt's elaborator and scores who sees each. README.md beside this file says what for.
 

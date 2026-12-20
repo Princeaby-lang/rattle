@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Numbers as sums over atoms, and the laws of `-`, `min` and `max` as closed terms. What a term adds up to does not depend on the case.
 

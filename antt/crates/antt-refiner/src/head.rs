@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a name stands for at the head of a call (s4 §4.2, §4.11, §4.12; s6 §6.7).
 

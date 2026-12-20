@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Takes demo and claim. Renders tiny pictures, and compares how bright they are.
 set -euo pipefail

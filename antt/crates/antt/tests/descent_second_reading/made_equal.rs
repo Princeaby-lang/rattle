@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a match on an indexed data type makes equal: that the reading sees it, and sees no more than is
 //! there. Three kinds of program that descend by it alone: by two places made EQUAL; by a place made equal

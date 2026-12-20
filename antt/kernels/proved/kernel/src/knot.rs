@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Calls that close a circle. Each is the function that it names, after a look at the stack; the translation to Lean ties them.
 use crate::prelude::*;

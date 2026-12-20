@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The record of what was judged (docs/packaging.md §4.3a) under the command itself: `antt check DIR` and `antt report DIR` over one cache directory, run after run.
 //! The planted cases are in antt-elab's own `tests/standing.rs`, and every kind of edit in `incremental_oracle.rs`, leg (vi). Here: that the command goes by the record at all and says so where it is to; that it

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 // time-batch.js CORE JOB times every codec on a batch of files, and prints rows of timings.csv.
 import { ok } from "assert";

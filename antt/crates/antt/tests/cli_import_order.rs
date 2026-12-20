@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt check` refuses a `use` line that puts two constructors of one data type under one spelling
 //! (`a as t, b as t`), whichever comes first, and a `use` line below a declaration.

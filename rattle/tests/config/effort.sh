@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Checks that each limit on the compiler's work can be raised, that its error names its option, and
 # that raising it further changes nothing. It runs no code that the compiler emits.

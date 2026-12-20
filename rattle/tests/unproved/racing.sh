@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Checks that builds which race for one output all succeed, and leave a whole file.
 set -euo pipefail

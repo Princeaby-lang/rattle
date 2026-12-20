@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Once a clause of a function has been taken, its recursive call is the eliminator's hypothesis, and a match that is left over is a stuck eliminator. Neither has a name, and written out a
 //! hypothesis can double with each constructor. So a reading that leaves definitions folded writes such a hypothesis as the function's call, if it is still a function, and so a stuck

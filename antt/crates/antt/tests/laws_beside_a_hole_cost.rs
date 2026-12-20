@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: beside a hole the blanks that dropped tries of a look-up have split stay listed, and the end of each later clause
 //! looks for laws only among those that its own text has split. Nor does it look again at calls that have met over a hole.

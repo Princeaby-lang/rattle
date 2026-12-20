@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Tasks on the elaborator's values (`antt_values`), and the copy of a session's items that they and the core's runs share.
 

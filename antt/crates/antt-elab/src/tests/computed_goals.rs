@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A goal is shown as it is stated and then COMPUTED: a call is opened where something fires, or where that makes a long call much shorter (see
 //! `values/simplified.rs`).

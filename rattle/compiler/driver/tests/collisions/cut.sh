@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # cut.sh ids|buckets: cuts the compiler's hashes short. Run it at the root of a copy of the workspace.
 set -euo pipefail

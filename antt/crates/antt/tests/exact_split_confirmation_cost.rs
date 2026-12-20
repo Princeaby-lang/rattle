@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a definition by clauses with an EXACT deep split, the n+1 clauses `t z`, `t (s z)`, …, `t (sⁿ y)`: what
 //! compiling it and matches §13's check of its clauses cost. Two bounds: on the steps, and a loose backstop on processor time at

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An error's advice stands apart from what it found: `message.finding()` says
 //! what was found, `advice` what to write instead, and `words` is the two as antt's own front ends

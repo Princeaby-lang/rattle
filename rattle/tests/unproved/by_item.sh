@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # After each edit that adds or changes one item, checks that an incremental build prints what a fresh
 # one does, and that their programs exit alike. It runs those programs, so it needs a sandbox.

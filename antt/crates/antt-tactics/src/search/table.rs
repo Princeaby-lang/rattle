@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The search with one set of means. It walks depth first under a height that rises from 0, so the shallowest proof is found,
 //! and of those the first by rank. A table keeps what does not turn on the height: the goals, what closes them, the rules that

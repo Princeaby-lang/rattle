@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An id that `Globals::reserve` gave names one item at most, and that item cannot name itself (`docs/kernel/interface.md`, "Reserved ids").
 

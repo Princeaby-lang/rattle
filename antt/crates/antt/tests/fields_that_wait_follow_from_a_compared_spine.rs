@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! At a record type the fields that wait on conversion's stack follow from a field whose head and spine were compared
 //! ("decisions in place").

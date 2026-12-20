@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `search`, and the search for side conditions (s4 §4.13): a goal is proved by applying lemmas backward.
 //! A call searches again and again, each time with dearer *means*: unknowns, fields, records built, rewriting, other tactics.

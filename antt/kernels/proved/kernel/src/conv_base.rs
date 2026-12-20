@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Conversion under a binder or a hypothesis. `knot::eq` is told the type of its sides by a value; or by HOW [a neutral of that
 //! type]; or not at all, by none.

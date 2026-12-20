@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Whether items meet the premises of the theorems (`Cone` and `AxiomFree` in the proof). Not proved.
 use crate::*;

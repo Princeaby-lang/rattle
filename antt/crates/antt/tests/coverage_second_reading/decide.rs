@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The deciding part: whether a function's clauses cover, from its patterns, its written type and
 //! the data declarations it matches on. There is no type checker here and no evaluator but one step:

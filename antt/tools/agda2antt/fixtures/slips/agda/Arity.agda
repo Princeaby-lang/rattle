@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Clauses that take more arguments than the declared type shows, because the type ends in a
 -- defined name that unfolds to a function type. Where one clause has a variable at such an

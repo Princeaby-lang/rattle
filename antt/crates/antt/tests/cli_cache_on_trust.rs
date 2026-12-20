@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a check takes from the cache it takes ON TRUST,
 //! and it says so. An unchanged declaration group installed from the cache's

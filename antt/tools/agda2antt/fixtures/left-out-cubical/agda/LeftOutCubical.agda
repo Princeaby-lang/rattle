@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- fixtures/left-out, continued: the places where the converter prints a binder or a constructor by a
 -- road of its own, which cubical Agda alone reaches.

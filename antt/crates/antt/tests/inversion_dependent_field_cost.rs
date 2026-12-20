@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: inverting two derivations of an indexed relation through a constructor with a
 //! DEPENDENT field (`ask : (s : S) → (T s → G S T) → G S T`) — matches §7.9 solves the index equations

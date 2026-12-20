@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- As SelfNamed, with the definition spelled 'self-a' IMPORTED: the converter asks whether any
 -- definition in the dumps is so spelled, which is all that an import can bring, and primes the

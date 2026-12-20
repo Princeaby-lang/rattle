@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a module's HEADER and its `open` lines learn of other modules is held by the module's checked file (docs/packaging.md §4.3a).
 //! The incremental oracle makes every edit of its kinds in one fixture library. These are cases that were

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Sealed constants and proposition symbols at the kernel's doors (`docs/kernel/sealed.md`). What the
 //! rules accept and refuse of a text is held by `fixtures/{accept,reject}/sealed`; here stands what

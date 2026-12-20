@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! If any rule of a macro can take a `|` right after a `pat`, every `pat` of that macro stops at a
 //! top-level `|`. In any other macro, a `pat` takes a whole or-pattern.

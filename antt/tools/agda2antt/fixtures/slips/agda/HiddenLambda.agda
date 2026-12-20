@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A definition WITHOUT a type signature, given as a λ that has hidden binders. Agda infers the type
 -- and keeps the clause as written: no pattern but the enclosing module's parameters, and the λ on the

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A stress test: one writer appends + publishes (with truncations of the
 //! unpublished tail and partial publications) while N readers read random published slots and probe

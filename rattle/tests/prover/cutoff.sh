@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Editing a proof that a crate's contracts rest on changes nothing that another crate reads. In return, the
 # verdict has to refuse steps from two builds.

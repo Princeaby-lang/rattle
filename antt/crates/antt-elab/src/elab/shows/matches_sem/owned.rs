@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! From the crate's refusal to the elaborator's error (the matches specification, 18.2): one function, [`owned`], an exhaustive `match` on `Why` and on the enums nested in it, so
 //! that a variant which is added in the crate does not compile until it is answered here. Each value is read back once into a `ShownTerm`, each declared thing and each entry's name

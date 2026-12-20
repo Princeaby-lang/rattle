@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Whether a premise speaks of less than its goal (s4 §4.11a, K5): its terms are sought among the goal's and their parts.
 //!

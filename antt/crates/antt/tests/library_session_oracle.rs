@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The library-session oracle: checking the library under lib/ in ONE session
 //! (`session::check_library`: every module elaborated once, dependencies first — what the

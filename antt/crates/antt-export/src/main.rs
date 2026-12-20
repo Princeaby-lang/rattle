@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt-export [--step-limit N] [--part] -o OUT (FILE.core.antt… | [--natives] SRC)`: check the core files, in
 //! the order given, or the library whose source root is the directory SRC, in one session made from sources

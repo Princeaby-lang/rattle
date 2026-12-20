@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Takes NAME FOLDER PATH.., and prints the line that compiler/proving/known-logic expects.
 set -euo pipefail

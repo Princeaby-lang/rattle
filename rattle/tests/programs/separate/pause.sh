@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # If b or c needed a's theorem, this would time out and fail the build.
 case "$1 $3" in

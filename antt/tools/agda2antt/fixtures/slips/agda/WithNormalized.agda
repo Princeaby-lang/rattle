@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A 'with' in a clause that matches a constructor of an INDEXED family, in a section whose
 -- parameter is typed through a one-clause name. Agda then puts the section's parameters AFTER

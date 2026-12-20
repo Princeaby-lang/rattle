@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A metavariable is shown without the variables that no text can name at the place, so that what a goal shows can be pasted
 //! back: antt reads `?0 k` as a blank if `k` is in scope.

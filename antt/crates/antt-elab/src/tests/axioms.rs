@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `axiom f : T`: a name with a checked type and no body. It has a status and a verdict of its own, with no flag; to
 //! its users it is an abstract definition that nobody can unfold; every run lists the axioms of the modules that it reports and those that

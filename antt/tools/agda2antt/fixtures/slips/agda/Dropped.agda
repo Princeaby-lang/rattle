@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A function of a module with parameters whose first own argument is a record of that module:
 -- Agda treats it as projection-like and drops the module's parameters from every call of it,

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a nest of records in which a field calls the field below twice, compared at parameters that the fields drop. Unfolded, the two functions of a level are compared at
 //! each argument, which doubles with each level. Conversion must compare them once, as functions.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Appendix A of the elaborator's specification (docs/elaborator/appendix-grammar-and-names.md) is the grammar that `parse.rs` reads. This program reads
 //! the appendix, turns it into plain rules, and holds an Earley recognizer over those rules to the parser: what the parser reads the grammar derives, and

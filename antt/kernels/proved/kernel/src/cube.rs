@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The rules that read ends, faces and boundaries.
 use crate::cof::{clauses, end_of, equivalent, holds, same_dim};

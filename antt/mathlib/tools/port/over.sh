@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # over.sh TOP WORK [LEAN_NAME...]: writes drafts over the library in TOP/src to WORK/out. run.sh sets the environment and builds WORK/lean/dump.
 # With names: what these need and the library lacks. With none: drafts that compare the library with Lean, and their count in WORK/held.txt.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """Private names in public signatures — an audit of antt's hand-written surface sources (lib/src, port/seplogic/src,
 port/collections/src; port/cubical/src is generated).

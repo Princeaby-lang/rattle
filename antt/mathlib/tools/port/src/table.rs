@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! interface.tsv: what a library that was translated before offers to its clients. A row has the Lean name, the pattern, whether
 //! the item unfolds everywhere (and whether its body is clauses), its signature and the names that it declares. With TR_LIB, a run takes these from the table and writes

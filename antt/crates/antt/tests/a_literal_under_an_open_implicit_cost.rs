@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a record literal whose fields take apart a variable at a type that computes from the call's implicit costs about what it costs with the
 //! implicit written.

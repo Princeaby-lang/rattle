@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `DependsOnUnadmitted`: a declaration mentions one that was not admitted, or needs what is derived from one.
 

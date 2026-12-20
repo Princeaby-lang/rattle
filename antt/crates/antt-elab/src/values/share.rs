@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A reading that keeps a value's sharing: what it meets again, at whatever depth, is bound once by a `let`, as high as the binders that it mentions allow, with no face between.
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Whether something fires at the head of a call, and what is shown then. A link is a definition with its arguments, which make the call, and with what waits for
 //! the call's value: fields, dimensions and matches. Something fires if a clause is chosen or an elimination goes through; a call that waits for an argument stays.

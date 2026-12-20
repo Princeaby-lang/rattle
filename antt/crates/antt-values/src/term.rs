@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Terms: one store for all threads. What is loaded is hash-consed in one table, and what a task makes in a table of its own.
 //!

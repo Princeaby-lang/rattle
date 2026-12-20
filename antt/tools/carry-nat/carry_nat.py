@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """Writes lib/native/src/Laws.antt and Nat.antt, whole, from the SIGNATURES of lib/src/Nat.antt.
 

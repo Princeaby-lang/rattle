@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Every item of a kernel session, in terms that antt-elab owns: what a front end reads to work out
 //! for itself what rests on what, without naming a field of the kernel's own structs.

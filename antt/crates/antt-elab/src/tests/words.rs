@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Checks tools/words/words.json against the lexer. The tools and the editor's grammar go by that file, because they read antt's text without running antt.
 

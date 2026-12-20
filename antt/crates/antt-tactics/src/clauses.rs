@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A call read as the right side of the clause that its arguments fit (s4 §4.13, "Where it looks"; s6 R6.8.8). The clauses of `h` come from the type of
 //! `h.@clauses`, a record of equations, so the recursive calls in a right side are still calls.

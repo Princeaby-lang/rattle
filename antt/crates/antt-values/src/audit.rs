@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The audit build: what is read back is evaluated again and must be the value that it was read from.
 //! An open blank is a rigid head, equal to itself at places that agree. What breaks or is dear to compare is passed over.

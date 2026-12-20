@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt check DIR` with DIR the source root of one library of a project: that library's modules are checked, with what they reach of
 //! the others, and no more. Through the built binary and the file system.

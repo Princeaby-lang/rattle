@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `assumption` (s4 §4.13): the goal by its parts, from the listed terms, the hypotheses and their fields, by conversion. No lemma is applied.
 

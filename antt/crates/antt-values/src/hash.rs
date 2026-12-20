@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Maps and sets of words, hashed by multiplication. They cannot be walked in table order, which is an accident.
 #![expect(clippy::disallowed_types, reason = "the types that wrap them")]

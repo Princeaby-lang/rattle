@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Uncurrying the record argument of a function: of the function itself where it is private to one
 //! clause, of a copy of it where other files may call it.

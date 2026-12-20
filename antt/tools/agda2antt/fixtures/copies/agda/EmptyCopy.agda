@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A copy of a data type with no constructors: nothing in Agda's reflected syntax says what it
 -- copies, so the copy and the original are emitted as two types (the converter's report names

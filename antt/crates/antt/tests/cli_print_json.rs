@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt print --json`: modules' checked files as JSON, one line for each (docs/tooling.md, "A checked file as JSON"). The lines are held
 //! to what is EXPECTED of the texts, to what a run that LOADS the files says of them, to `artifact::Header::json`, which is the same object for a host, and

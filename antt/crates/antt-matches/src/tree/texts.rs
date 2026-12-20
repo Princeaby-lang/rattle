@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Whole functions in antt's own surface text, read by the model's reader and compiled by the whole
 //! crate: the texts by which section 4 was attacked (the specification's L/…), each with what it must

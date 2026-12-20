@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Closures that only read through a `&mut [T]` or a `&mut dyn`. Some are inside one that writes through
 //! it, and some outlast its variable.

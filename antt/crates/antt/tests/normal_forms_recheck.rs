@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Printed normal forms re-check (subject reduction, end to end): EVERY definition of every
 //! accept fixture has its β-normal form — everything unfolded, printed by the plain printer —

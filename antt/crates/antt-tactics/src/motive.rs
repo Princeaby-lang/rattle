@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The search that `rw` makes in a goal (s4 §4.13): where a term occurs, or what a pattern with unknowns fits.
 

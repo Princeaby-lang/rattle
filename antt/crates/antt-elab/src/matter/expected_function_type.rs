@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `ExpectedFunctionType`: a λ, or something applied to an argument, stands at a type that cannot take it, or that is not known yet.
 

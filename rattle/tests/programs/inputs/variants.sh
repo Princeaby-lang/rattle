@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # The variants of programs that read their arguments or their environment. ../variants.sh runs these.
 

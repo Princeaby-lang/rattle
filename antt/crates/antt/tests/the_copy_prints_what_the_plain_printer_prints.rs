@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A term is shown in two steps: `antt_text::copy::Copier` copies it out of the arena, and
 //! `antt_text::show::layout` spells the copy. Here both print the type and the body of

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A part of the goal of a call of `search` is a goal of the call's own (spec §4.13, "The parts of a goal"), end to end. (With `omega`: crate antt's
 //! `tests/search_omega.rs`.)

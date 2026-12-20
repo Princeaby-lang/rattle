@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A program that drives the Rust API, installs `antt_elab::panic_hook::quiet_resource_limit_unwinds`
 //! and catches nothing says why it ends: when the session's arena fills outside any task, stderr

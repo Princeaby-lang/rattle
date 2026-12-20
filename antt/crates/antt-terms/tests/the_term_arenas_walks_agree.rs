@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Several functions of the term arena (`Terms`) state one fact about a term in different ways. Each is
 //! compared with a list written by hand from the documentation of `enum Tm` and of `children_under`,

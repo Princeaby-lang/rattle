@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A hidden argument named like an operator: the converter spells the binder '_≟_' as '-≟-',
 -- and written directly after an opening brace that read '{-≟- : …}', which antt takes for

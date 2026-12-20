@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Property test: coe along a line in the parameters of a higher inductive type agrees with its
 //! faces when restricted AFTER it is built (Cavallo–Harper, CHTT Part IV Fig. 8: the rebuilt

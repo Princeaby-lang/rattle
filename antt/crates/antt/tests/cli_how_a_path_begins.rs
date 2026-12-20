@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! How a `use` path begins (docs/packaging.md §2.2), through the built binary and the file system: over a project of two libraries,
 //! `c`, which depends on `store`, and `store`.

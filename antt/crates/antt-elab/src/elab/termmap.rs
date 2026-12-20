@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Structural maps over kernel terms: rebuild a term with some nodes replaced, under binders and through every form. The cubical fragment goes through the kernel's own `Terms::map_shape`.
 //!

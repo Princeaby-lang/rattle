@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # A verdict refuses a theorem that was proved over an older spec of a crate below it.
 source "$(dirname "$0")/../steps.sh"

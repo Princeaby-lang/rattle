@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Takes casts out of the bodies of definitions, where Lean's K makes them idle: a cast whose two ends convert, and a case analysis
 //! on a variable of an indexed family, at indices that are variables or constructors on variables, through equations. The new body converts with the old at constructors.

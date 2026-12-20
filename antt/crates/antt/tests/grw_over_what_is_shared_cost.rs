@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: `grw` in a goal whose parts are shared. A value is a graph in memory, and the plain read-back
 //! writes it as a tree, with a copy for each mention. A call must not pay for that tree, nor make the kernel pay.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The universe that a solution recorded unchecked owes is read off its formers, and the kernel is asked only where they do not say
 //! (spec §5.9).

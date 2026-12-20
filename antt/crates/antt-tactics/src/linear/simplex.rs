@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Branch and bound (Land and Doig) over the dual simplex method. Where the least point has fractions, the means are, in turn: rows
 //! rounded on the lattice of the equations; a few splits on variables; bounds in coordinates that suit the rows; splits on the narrow

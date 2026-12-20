@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a clause body of nested shared `let`s in a function that has a path constructor's case. Beneath the case's cube every step of the compiler of
 //! matches carries the cube's faces through its substitution (`antt_matches::state::State::through`), and the judge substitutes in a value by way of its

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The choice behind `Goal.computed` (s7 §7.2): of a call and its unfoldings, which one a reader is shown. The call as written is kept unless a match or
 //! projection has gone through, a proof has to begin with what the name hides, or many words shrink to few.

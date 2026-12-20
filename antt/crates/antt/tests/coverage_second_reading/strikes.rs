@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! That the test bites. Each strike is a small program with a case left out, read as the trees'
 //! texts are, with antt's verdict PRETENDED to be "admitted": the comparison must turn RED and name

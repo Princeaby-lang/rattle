@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! 'agda2antt residue': run 'antt report' over every generated module and write the
 //! repairer's worklist — residue/<Module>.tsv (one row per declaration antt did not admit)

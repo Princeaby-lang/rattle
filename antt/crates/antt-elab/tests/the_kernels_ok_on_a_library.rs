@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `Globals::judge` on well-typed terms in number. The kernel's own tests of it ask
 //! about a small cast and about random raw terms, nearly all of which are refused. Here a whole

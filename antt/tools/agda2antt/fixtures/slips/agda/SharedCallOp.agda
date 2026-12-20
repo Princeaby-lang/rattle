@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- The converter calls a 'let' of its sharing pass (src/emit/share.rs), and its one binder for a record
 -- pattern, r, r′, …. antt lets no variable be spelled like a name part of an operator in scope,

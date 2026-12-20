@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The question put to the kernel (13.7): `Γ , Λ ⊢ f p̄σ ≡ E[σ̂][f̄] : T[p̄σ]`.
 //!

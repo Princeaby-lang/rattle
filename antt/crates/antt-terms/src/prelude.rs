@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The built-in definitions (`docs/kernel/universe.md`), written as s-expressions ([`crate::sexp`]). A session takes them unchecked,
 //! under the first ids; tests of antt-core have each kernel type them.

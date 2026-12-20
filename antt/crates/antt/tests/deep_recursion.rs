@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The `antt` command does not die of a kernel stack overflow, on core-format or surface
 //! files: recursion deeper than the kernel thread's 1 GiB stack — a conversion millions of Church successors deep, the read-back and printing of

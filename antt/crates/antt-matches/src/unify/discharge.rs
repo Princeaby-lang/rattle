@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! One element (7.1), which goes by the equation's type alone; and Record (7.2), with the two of its guards that stand
 //! here: at an opened place (7.2a), where neither side is read, and by the sides (7.2b).

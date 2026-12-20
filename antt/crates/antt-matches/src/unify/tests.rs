@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The worked examples of sections 2, 3, 5, 6, 7, 8, 9 and 17, 11.7's equations, Law 2, 7.8's refusals and
 //! the stops, on the model: each as the sequence of steps, with what each binds again, and the order of Δ

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Applied once, opened: constructor terms and patterns, a record literal, projections as
 -- functions and as copatterns, an indexed copy, a constructor passed unapplied.

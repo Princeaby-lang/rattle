@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 #[derive(Clone, Copy)]
 #[cfg_attr(feature = "loud", derive(Debug), cfg_attr(unix, derive(PartialEq), allow(unused)))]

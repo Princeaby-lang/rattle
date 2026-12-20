@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A stuck eliminator is DISPLAYED as the call of the function that it was compiled from (`elab/shown_calls.rs`): what a goal and a refusal then
 //! read, where no call is shown, and that nothing but the text moves.

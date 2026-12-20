@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The occurrences that typing ties to the term. At first each occurrence is a variable of its own. As long as the body is refused as a type, the refusal
 //! shows two values that have to be equal, and these tell which variables have to be one and which have to be the term again.

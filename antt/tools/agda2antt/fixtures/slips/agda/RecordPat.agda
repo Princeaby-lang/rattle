@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Constructor patterns of a declared record (not the built-in Σ) with record patterns nested
 -- inside them: antt's records have eta, so the whole pattern is one variable there and its

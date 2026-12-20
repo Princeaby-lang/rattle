@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The instances of a pattern. At a place the matcher proposes a value for each variable, its note. Here the notes are carried to the root
 //! and checked at their types, and the pattern with the notes put in is compared with the place.

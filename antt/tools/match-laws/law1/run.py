@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """run.py ROOT SET[,SET...] LABEL BIN [VAR=VAL ...]: one way of running antt over one set (or several, in one pool).
 

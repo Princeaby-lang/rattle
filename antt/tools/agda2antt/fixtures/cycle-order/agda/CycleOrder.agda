@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- 'go' and its where-helpers are one cycle that the converter keeps as holes, and 'typed's type
 -- names its sibling 'mid': see ../README.md.

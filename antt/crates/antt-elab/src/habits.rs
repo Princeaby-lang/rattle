@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What somebody who comes to antt from another proof assistant or programming language is apt to write, and antt's way of saying it.
 //! (One spelling, `arith`, is antt's own: its hint is the line that brings it.)

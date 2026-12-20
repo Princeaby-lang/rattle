@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Inductive types: records, data types and impredicative predicates, with constructors, recursors and codes.
 use crate::env::*;

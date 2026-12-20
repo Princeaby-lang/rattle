@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The rules of blanks (spec §5, §4.5, §4.11, §4.11a), one small text each, in `tests/unifier_rules/`. The line above a declaration says what antt answers: `admit`, `holes` (goals
 //! and nothing else), or `refuse KIND`. A declaration with no such line is admitted. `refuse KIND forced`: the text has one solution, which antt does not find; every other refused

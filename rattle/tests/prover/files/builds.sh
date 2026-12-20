@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # A verdict refuses theorems that aren't from one build, and an author can't name what only a theorem shows.
 source "$(dirname "$0")/../steps.sh"

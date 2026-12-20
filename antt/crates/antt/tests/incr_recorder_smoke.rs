@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The read recorder and group key (antt-elab `incr`), smoke-tested on the library: keys are a
 //! function of the scoped group (the same file elaborated twice gives the same keys; every key

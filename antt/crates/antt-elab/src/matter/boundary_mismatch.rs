@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `BoundaryMismatch`: two things that must be equal on a face are not: a term and the boundary that its type gives it, or two parts of one former where both hold.
 

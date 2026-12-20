@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: to COMPUTE through a law that lib's structure identity principle has carried costs
 //! about what `Binary`'s hand-carried law costs.

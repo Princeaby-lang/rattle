@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Conversion. Advice names one move after another, until one shows the sides equal or it has none left.
 use crate::conv_base::given;

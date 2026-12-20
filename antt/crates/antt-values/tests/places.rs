@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Random contexts of variables and lets, with blanks that are pruned, moved and solved: whatever way a term goes from one context
 //! to another, and whenever its blanks are solved, it has the value that it had.

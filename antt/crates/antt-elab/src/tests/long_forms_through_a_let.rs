@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `vin` and `vproj` are printed through a typed `let` where the text does not fix their V type, and so is an `hcom`
 //! where antt synthesizes a type.

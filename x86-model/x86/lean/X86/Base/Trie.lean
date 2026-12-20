@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 module
 
 /-! How compiled code stores a `Table`. Lean only; it has no effect on what a table holds. -/

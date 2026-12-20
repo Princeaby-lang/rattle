@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Modules walked side by side on threads. One thread keeps the graph and chooses. [`make`] takes all it needs by value and gives back all it leaves, so it can run on any thread.
 

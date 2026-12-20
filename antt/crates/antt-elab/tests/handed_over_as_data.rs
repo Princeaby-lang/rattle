@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What antt hands a host as data, through the public API alone, as a host uses it. Without these calls a host would take a string apart or go by a spelling: the
 //! path of a text's syntax import, a comment's kind, what an exported name is, who may name a module, a numeral from a number, a tactic's shape by its places, one segment of a

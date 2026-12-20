@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a front end tells the language server about one analyzed file — `docs/tooling.md`, "One
 //! server, two front doors". The server (`antt-lsp`) speaks LSP; the front ends (`antt-text`

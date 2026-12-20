@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! All text that antt reads reaches the kernel: in an item, or, if it is dropped, in a question of its own.
 //!

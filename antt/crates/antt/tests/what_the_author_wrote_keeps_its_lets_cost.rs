@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a scrutinee, a motive and an argument of a recursive call that name a chain of `let`s, each used twice. The compiler of matches puts what the author wrote into its term as it was
 //! elaborated, and writes the value of a `let` around the match as the `let`'s variable. Read back as a tree, each text doubles with each `let`.

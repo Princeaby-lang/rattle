@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A text that does not parse, made to parse for the editor. What cannot be read is put aside: blanks stand in its place, byte for
 //! byte, so every other byte offset stays, and a hole stands there if a term can.

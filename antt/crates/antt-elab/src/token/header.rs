@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The header of a file: the run of `use`, `from`, `mod` and `module` lines that it begins with, the first three perhaps marked `pub` or `unfoldable` (docs/packaging.md §1.1).
 //!

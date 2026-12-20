@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! From the nodes of a part to lasting trees. The door has held them to the grammar, so a node of another shape is a fault.
 use crate::prelude::*;

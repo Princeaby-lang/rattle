@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Scope-checking tests (spec §3): names to binders and globals, operators and
 //! left-hand sides through their declared fixities, patterns, the resolution table — driven by

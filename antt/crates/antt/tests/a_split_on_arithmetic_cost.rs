@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a case split does not wait on a native operation's call on literals.
 //! `f` recurses on a count, which is a literal, and stops as soon as its number, halved at each turn, has run

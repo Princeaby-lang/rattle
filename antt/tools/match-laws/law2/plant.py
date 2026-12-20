@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # plant.py SRC LABEL DST : CAN THE INSTRUMENT SEE A FAILURE? One folder of SRC (a set that LABEL has run and sort.py sorted) is copied to DST with LABEL's reports as label 'clean';
 # then three faults are planted in DST's texts, each in a family of its own that was clean: (1) an instance's body is changed in set e, in the instance and in its copy: TERM must fail, the controls pass;

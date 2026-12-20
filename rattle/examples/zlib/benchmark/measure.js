@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 // Times every codec, and writes results/timings.csv.
 import { ok, throws } from "assert";

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `docs/overview.md` says what antt has today. Held here: it names every keyword, mark, tactic and command, and each file and primer section that it points to exists.
 

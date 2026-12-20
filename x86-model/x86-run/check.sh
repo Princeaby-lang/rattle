@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Builds the runner, boots a tiny kernel and compares the output and status of a few programs with native runs.
 # BUILD_ONLY skips the runs, and BOOT_ONLY all but the boots.
 set -e

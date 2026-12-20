@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Long lists that begin alike. A host can state the same few hundred imports for thousands of modules, and a check keeps lists over those imports for each.
 

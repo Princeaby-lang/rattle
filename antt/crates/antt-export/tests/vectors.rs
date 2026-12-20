@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Small items with their messages and digests written out, and one whole file, for whoever writes a
 //! reader (`docs/export-format.md`, "Vectors").

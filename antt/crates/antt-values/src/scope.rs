@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Environments in the heap, and contexts. An environment is a list with one word for equal entries; a link also points to
 //! the link whose length is its own less the lowest bit, so that the way to any entry is short.

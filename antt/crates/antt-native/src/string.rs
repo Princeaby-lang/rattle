@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `string`: texts, by Rust's `str`. It binds `String` of its module [`MODULE`], a checked
 //! data type `[] | c ∷ s` over `char`'s `Char`, whose closed constructor terms are then literals. It computes

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The stack budget, the four types through which a session is opened, and two lesser types that hold a budget have no
 //! `Default`. Under `StackBudget::UNLIMITED` input nested deep enough aborts the process, so whoever

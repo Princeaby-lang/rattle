@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The LAW of the `nat` extension's native operations (see
 //! `antt_terms::native::ScalarLiterals::reduce`): on numerals, what the extension computes IS what

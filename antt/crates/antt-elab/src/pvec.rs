@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A persistent vector. A clone copies a short spine (one pointer per `CHUNK` entries) and
 //! shares the chunks; a `push` or `set` after a clone copies at most one chunk. It only grows:

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The terms that an error's sentence quotes, as data in the report ([`crate::report::terms_json`]; s7 §7.2).
 

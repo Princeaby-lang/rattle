@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The readers of a cofibration formula read its first levels by recursion and hand what is deeper
 //! to a loop (`interval.rs`, `SHALLOW`). Across that hand-over they make the calls a plain recursion

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Mixfix resolution (spec §2.4): Danielsson–Norell's grammar scheme at a total precedence
 //! order, parsed deterministically by precedence climbing over one application sequence whose

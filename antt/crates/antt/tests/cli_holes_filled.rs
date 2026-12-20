@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An author works under `--allow-holes`, fills the holes, and runs a check without the flag over the same cache. That run is given checked
 //! files of modules that import a module that had a hole. It takes those that are still valid and elaborates

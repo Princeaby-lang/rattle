@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A small abstract syntax for the antt surface text the emitter writes, with a printer that
 //! decides parentheses. Applications are printed prefix (operators as their full names, e.g.

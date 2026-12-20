@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The types of goals and hovers are printed with the implicit arguments that a reading of the print does not find (`elab/read_again.rs`).
 

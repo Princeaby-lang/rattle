@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Verdicts for impls that inherit a default body, from their own crate or another, sliced or whole.
 source "$(dirname "$0")/steps.sh"

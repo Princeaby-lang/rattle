@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # A crate's theorem may assume of another crate's static only what that crate proves.
 source "$(dirname "$0")/../steps.sh"

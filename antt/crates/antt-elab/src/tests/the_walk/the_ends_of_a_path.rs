@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Where a path ends: the file's own module, the last name, a name that is all a module's path, a private `mod` line; and which leaf a walk uses.
 

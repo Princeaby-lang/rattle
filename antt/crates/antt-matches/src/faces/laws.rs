@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Law 2 on the model, where σ moves more than one end: two dimensions of Γ (an end for either, for both, the diagonal) and a
 //! cofibration of Γ (a face, a disjunction, ⊤, ⊥). Each text goes through the model's reader and the whole crate, at the

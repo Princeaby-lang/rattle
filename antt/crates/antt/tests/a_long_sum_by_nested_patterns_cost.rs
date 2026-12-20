@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: three functions between a data type of n constructors and a sum of n units, `Unit ⊎ (Unit ⊎ (… ⊎ ⊥))`. `as-values` sends the i-th constructor to
 //! `inr (inr (… (inl tt)))`, i deep. `make` and `beta` have a clause for every constructor, the i-th on the pattern `inr (inr (… (inl v)))`. (What a front end may generate for

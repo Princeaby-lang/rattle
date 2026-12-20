@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The look-up of an omitted `⦃x⦄` (spec §4.11a): the words of its refusals, what `use` brings, and what the cache goes by.
 //! (What is admitted and refused in one file: `fixtures/surface/*/core/AnOmittedInstance*.antt`.)

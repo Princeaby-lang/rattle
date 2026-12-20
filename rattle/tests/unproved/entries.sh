@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # After each edit to a `main` or to what defines another crate's function, checks that an incremental
 # build prints what a fresh one does. It runs the programs, so it needs a sandbox. Its last argument

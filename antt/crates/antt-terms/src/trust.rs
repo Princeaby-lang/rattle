@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Admission on trust: the one way a prepared item enters a session WITHOUT the kernel checking
 //! it. It exists for `antt check`'s cache (docs/packaging.md §4.3a), by which the

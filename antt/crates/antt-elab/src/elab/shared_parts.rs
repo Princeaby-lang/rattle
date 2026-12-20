@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A hover's type whose text is too long is shown with parts that stand at several places bound once: `let t1 : _ = e in …`. A type is a graph, and its tree can be
 //! exponentially larger: a chain of proof steps, each of which names the state before it three times.

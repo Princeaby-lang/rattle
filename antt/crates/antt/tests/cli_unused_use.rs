@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The warnings on a header's `use` lines, through the program `antt`: of a leaf that nothing uses, and of a name that a member covers.
 //! Their words and places, for whom they are printed, that a check over the cache repeats them, and that they move no exit status.

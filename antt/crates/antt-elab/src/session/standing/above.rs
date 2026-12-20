@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The roots that have a line and do not stand. Each WAITS outside the graph until all on its line is settled. Then it HOLDS, if a visit would take its file and leave
 //! it unopened, and is told as a root that stands. Else it enters the graph, over what holds.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The `rw` / `rw⁻¹` forms (spec §4.13) end to end, one written path at a time: occurrences that only computation or η can show are found,
 //! a call that computes nothing is left as it stands, closed subterms are not unfolded, and what the rule refuses is refused with the kinds it names.

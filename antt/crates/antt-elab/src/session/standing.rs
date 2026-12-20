@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Which roots of a check STAND AS JUDGED, and what is said of them (`crate::judged` has the record and the rule).
 //!

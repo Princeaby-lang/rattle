@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the tests of the kernel's public API share: short ways to write terms and declarations, and
 //! to say in a failure which sentence of a document is at stake.

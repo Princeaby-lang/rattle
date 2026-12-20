@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What `antt check FILE` prints for a file with many holes stays readable: a file of erased proofs has a
 //! hundred declarations that stand as `name = ?`, and the one being worked on is seldom among them.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `docs/kernel/theory-index.md`, section "Fixtures by row", is held to the fixtures that it names.
 //!

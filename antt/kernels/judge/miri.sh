@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Miri over src/raw.rs, the crate's file of unsafe code: its own tests (src/raw/tests.rs), under both aliasing
 # models, on Linux's road and on that of other systems. crates/antt-appendvec/miri.sh says where to run it.

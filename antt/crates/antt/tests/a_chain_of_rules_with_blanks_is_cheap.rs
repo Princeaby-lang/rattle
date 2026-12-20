@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A chain of `then`, each with a blank for the rest of the program. The blank is split by fields, and six fields name
 //! the next blank. That blank is compared with the written program once, if the record of judgments finds the pair again.

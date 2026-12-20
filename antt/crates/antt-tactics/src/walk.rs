@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The places of a goal, for `rw` and `simp` (s4 §4.13, "Where it looks"). One walk goes over a value and its type, visits each place,
 //! asks a `Seeker` about it, and writes the goal anew along the ways to what has changed.

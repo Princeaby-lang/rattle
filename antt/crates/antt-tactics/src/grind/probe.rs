@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The note of a probe of `grind`: a call of `grind_qf` on the instances that the proof has used, and whether it proves the goal.
 

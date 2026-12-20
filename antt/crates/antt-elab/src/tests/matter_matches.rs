@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The findings of the compiler of matches, each on a real text: its kind, its place, and its data as the report's `matter` has them, pinned in the golden text beside this file
 //! (`matter_matches.golden.txt`). Nothing else reads the fields that no word prints. WHAT IT DOES NOT PIN: a term that no word of the message prints, which the report writes as `{"term": null}`

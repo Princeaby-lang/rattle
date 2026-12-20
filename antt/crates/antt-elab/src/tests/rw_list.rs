@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `rw L t` with a list, bare lemmas, `← e` and givens, and `rw L at h` (spec §4.13), end to end.
 

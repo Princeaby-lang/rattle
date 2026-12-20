@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! For tests that lay out a project on disk: the `mod` lines that make its files modules. Also taken in, by its path, by the
 //! tests of other crates of this workspace.

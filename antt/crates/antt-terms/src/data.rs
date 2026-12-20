@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Data declarations (`docs/kernel/signatures.md`, `docs/kernel/eliminators.md`): sorts with an
 //! **index telescope** and constructors with **target indices** (Cavallo–Harper's indexed

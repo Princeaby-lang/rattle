@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A term's outer forms, from antt's parser alone. Layout, comments, parentheses, level arguments and
 //! the names of binders leave no trace.

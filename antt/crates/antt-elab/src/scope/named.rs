@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Named blocks, `mod X Γ where`: sections whose `pub` names are a table, and whose name is a row of the scope around.
 

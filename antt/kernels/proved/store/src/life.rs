@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Making and emptying a heap. Not translated: both leave it with no node, link, cell or row, which meets the invariants
 //! (`heapOk_empty`, `memoOk_empty`). `join` adds the pool's nodes, which only `mk` has built.

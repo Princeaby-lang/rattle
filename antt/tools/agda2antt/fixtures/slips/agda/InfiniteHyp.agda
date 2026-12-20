@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Recursion through a field that is a FUNCTION into the matched type ('size (lam h) = suc (size
 -- (h zero))') where antt makes the match by index equations (here because a constructor's own

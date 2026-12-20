@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Copies a kernel term out of the arena into a [`Term`]: it looks up the names of the items that the term
 //! mentions, chooses a name for every binder, and recognizes the shapes that have a spelling of their own

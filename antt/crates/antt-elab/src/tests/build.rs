@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The surface builder (src/build.rs) held against antt's own scope checker: every group the scope
 //! checker makes of a text is built again through the builder's public formers and must come out

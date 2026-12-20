@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Edits of whole FILES of a library: a module's file removed or renamed, with its parent's `mod` line or without, a
 //! module `M.S` added where `M` declares a type `S`, two files' texts exchanged. After each, `antt check DIR` over the cache as it stood before the edit must say what

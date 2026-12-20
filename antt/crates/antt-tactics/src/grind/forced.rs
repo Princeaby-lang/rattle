@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What follows from a split in all its cases, and so is known with no branching: the one case that agrees with a match's known
 //! result, the constant to which both cases come, and bounds that each case yields.

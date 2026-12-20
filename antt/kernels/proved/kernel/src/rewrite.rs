@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! States of code: values in which a free variable stands for the register of its number. What has none is a constant.
 use crate::advice::code as how;

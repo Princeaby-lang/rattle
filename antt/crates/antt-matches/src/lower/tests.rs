@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The lowering's and the split's tests, on the model. Each emitted form is compared with the rule's term
 //! written out by hand, and each clause is then checked to hold by `refl` of the emitted term (section 13).

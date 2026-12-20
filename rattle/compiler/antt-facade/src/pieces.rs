@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Divides a generated module into pieces. Each is a private child of the module, which passes on all
 //! their items, so whoever imports it sees the same definitions under the same names.

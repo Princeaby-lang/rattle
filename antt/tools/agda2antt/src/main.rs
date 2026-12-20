@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! agda2antt — translate an Agda library (elaborated, through Agda's reflection) into antt
 //! surface modules. The tool was built for Agda's cubical library. See
@@ -1882,7 +1882,7 @@ mod fixture_tests {
 
     const EXPECT: &str = "-- expect: accept\n";
     const LICENSE: &str =
-        "-- Copyright 2026 Anthropic PBC\n-- SPDX-License-Identifier: Apache-2.0\n";
+        "-- Copyright 2026 Anthropic PBC\n-- SPDX-License-Identifier: LicenseRef-MITNC-1.0\n";
     const MODIFIED: &str = "-- Modified by ";
 
     /// A committed module's head (the gate's header line, if it has one, and the license lines), and the rest.

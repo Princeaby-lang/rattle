@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a print shows of a twin (spec §4.12). An `abbrev` of a `mod _` block that does not use all the block's parameters is admitted in two
 //! items, and a mention of it from inside the block is elaborated to the one that no text can write. A goal gives the `abbrev`'s own name where a text with it can

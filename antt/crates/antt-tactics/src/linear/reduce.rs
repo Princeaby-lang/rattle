@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The reduction of a lattice's basis by Lenstra, Lenstra and Lovász, with the lengths in floating point as by Schnorr and Euchner.
 //!

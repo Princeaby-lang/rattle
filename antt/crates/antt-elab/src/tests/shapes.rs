@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Texts that are long in one way alone: four times the length takes less than six times the steps and bytes, and less than twelve times the time.
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A session has one arena that writes (`Terms::new`: the driver), and tasks that read it (`Terms::over`).
 //! The driver keeps each level, name and literal twice: as a value, which it reads itself, and as bytes

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! About a name that a print spells with a dot the display asks nothing, unless a binder in view has that very name (`LiveScope::concerns_a_binder`). So a checked
 //! file is held to no such name.

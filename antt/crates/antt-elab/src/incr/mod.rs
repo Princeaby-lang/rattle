@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Per-declaration incrementality (docs/parallelism.md, the "Incrementality: content-addressed verifying traces" paragraph): the READ RECORDER — what one declaration group's scoping, elaboration and kernel
 //! checks read of other declarations, with the hash of what was read — and, in

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `fixtures/calls`: texts at the spot where a recursive call is matched to its induction hypothesis (
 //! matches §11.8). `fixtures/calls/README.md` says where they come from. `TABLE.tsv` gives for each what a right antt says and what

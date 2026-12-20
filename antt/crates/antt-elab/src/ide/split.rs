@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The case split at a hole. antt is asked about the text with `elim x [ ]` for the hole, and its refusal lists the cases that are to be written.
 

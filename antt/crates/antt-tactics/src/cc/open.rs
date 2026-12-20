@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Entries that leave something open. A term in sight that a side fits gives an instance, which is an equation like any other.
 //! Nothing is solved until the goal's sides are joined.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Miri over antt-appendvec, antt's own unsafe code that antt-terms depends on: its tests run under
 # both aliasing models (Stacked Borrows, Tree Borrows) with strict provenance, symbolic alignment

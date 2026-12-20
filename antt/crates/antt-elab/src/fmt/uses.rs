@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! One form for the header's `use` lines: a flat line for each path, the lines and their names sorted (spec §7.5). It is for lines whose order the checker does not go by.
 

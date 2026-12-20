@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A FUNCTION copied by a module application. 'Sem' has a hidden parameter okS and 'User', which
 -- opens it through 'Defs', has an okS of its own, so the converter writes the hidden one explicit

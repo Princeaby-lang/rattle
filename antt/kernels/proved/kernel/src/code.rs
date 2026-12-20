@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Running code (lower.rs). A closure that a task has often entered gets code, a block at a time. Its first registers are the
 //! closure's kids and the arguments.

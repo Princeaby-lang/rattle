@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Sorting the clauses into cases (4.6, 18.7); a case that no clause reaches (4.8); a clause that
 //! reaches no leaf (4.9).

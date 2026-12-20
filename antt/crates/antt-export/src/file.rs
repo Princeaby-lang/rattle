@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The file (`docs/export-format.md`, section 4): a header, then each item as the lister gives it, the
 //! messages under its digests, and what stands beside them.

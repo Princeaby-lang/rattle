@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What this program has from the elaborator's side, as text: `Prim`, the extensions' modules, and the format of checked files. tests/with_elab holds each to its source.
 

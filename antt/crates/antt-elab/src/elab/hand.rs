@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A [`Table`] for another thread ([`Table::hand`]), and the table as it stood at a group's place in its module ([`Stand`]).
 #![allow(

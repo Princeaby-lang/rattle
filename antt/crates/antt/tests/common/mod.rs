@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the command-line tests of `antt check DIR` share: reading the numbers out of a library's
 //! summary line, so that a test compares those and not the sentence.

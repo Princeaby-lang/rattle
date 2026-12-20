@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Congruence does not reach under a binder, into a type former or into a form of the cube. A call whose form hides an argument there
 //! is written anew with constructors in place, and so are two types that keep like terms apart.

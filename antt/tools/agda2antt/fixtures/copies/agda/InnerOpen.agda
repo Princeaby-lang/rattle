@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Inner modules that open, publicly, the fields of one parameter (the LAST, but for Twin): inside
 -- each, a field is the record's field at that parameter, and Agda keeps it a projection whose

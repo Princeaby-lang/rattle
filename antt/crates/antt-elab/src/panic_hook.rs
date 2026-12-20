@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A panic hook for programs that link antt. A panic hook is process-global state, so nothing here
 //! installs one or reads the environment: a program's `main` takes Rust's hook, reads

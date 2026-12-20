@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Mixfix resolution tests (spec §2.4) over a synthetic operator table, without the scope
 //! checker: a tiny tokenizer classifies space-separated words as name parts, sections,

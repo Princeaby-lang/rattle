@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Routes the guest's system calls to a stand-in process, which owns the guest's files, directory
 // and process number. It shares with the runner only struct shared and descriptor 2.
 #define _GNU_SOURCE

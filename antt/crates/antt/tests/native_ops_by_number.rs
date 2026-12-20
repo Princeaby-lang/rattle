@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Every operation that the extensions list, through the kernel that decides: at the edges of machine words and at wide
 //! numerals against `big::Big`, and at texts against the modules' clauses, written out here. The kernel knows an operation

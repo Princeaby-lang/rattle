@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Section 13 on the model, from antt's own surface text: the section's worked example, the examples of its notes, and
 //! the texts by which the stand-in for this section was shown to flip.

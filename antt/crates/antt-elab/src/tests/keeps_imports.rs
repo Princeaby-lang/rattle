@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A plug-in's text that keeps its imports ([`PluginModule::keeps_its_imports`]) stands in the unfolding order as it does with its unused line off, over the cache too. Of a module that the plug-in builds the mark is ignored.
 

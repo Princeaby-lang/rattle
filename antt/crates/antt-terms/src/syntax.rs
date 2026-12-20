@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Core terms — the kernel's input language (`docs/kernel/core.md`, "Raw syntax"): [`Tm`] lists the forms.
 //!

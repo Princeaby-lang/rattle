@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- The fixture's own naturals, booleans and equality: no builtin is used, so that the emitted
 -- text does not depend on where Agda keeps its primitive modules.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Every cubical form of antt, built by a front end that is not antt's. It uses what is public, and the
 //! tests' rig for records (`Entry::open_recording`). It reads a small language of its own and makes

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Source positions. Every token and every syntax node carries a byte range into the file it
 //! came from, or, if a host built it and it stands in no text, a ticket ([`Span`]); line and column are computed from a table of line starts when a message needs

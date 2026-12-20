@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An open metavariable that a goal shows at two places or more, or that an `elim` eliminates, is bound once by a typed `let` (spec §7.2, "A blank is bound
 //! once"; `MetaCxt::blanks_bound_once`).

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # The invariants may import a module of proofs/, unless it leads to a goal or back to them.
 source "$(dirname "$0")/steps.sh"

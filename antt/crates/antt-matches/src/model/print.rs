@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A printer of the model's terms as antt's own surface text, so that antt's kernel can judge what
 //! this crate emits before the real implementation of `Sem` exists.

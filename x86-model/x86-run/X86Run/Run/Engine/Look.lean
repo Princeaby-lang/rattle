@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import X86Run.Run.Engine.State
 
 /-! Quick answers to the kernel's looks at memory, away from bytes that are pinned for writing. -/

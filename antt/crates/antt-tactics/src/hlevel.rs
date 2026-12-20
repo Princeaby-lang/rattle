@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `hlevel` (s4 §4.13): `IsProp T`, `IsSet T`, `Discrete T` and `Dec (a ≡ b)` by the structure of the type. At each part every rule is tried, with no bound,
 //! so the verdict hangs on no order. It ends by the question where a premise leads.

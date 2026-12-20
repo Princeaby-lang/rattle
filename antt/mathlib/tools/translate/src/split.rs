@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cuts large proofs into lemmas while tr.rs translates them, so that antt can check each part in little time and memory.
 //! run.rs translates each item through `translate` here, which tries again with smaller parts if the text is still too long.

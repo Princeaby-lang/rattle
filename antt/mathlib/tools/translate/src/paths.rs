@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Builds a path where Lean finds two terms equal by a hard step, one that antt doesn't take (kernel.rs), and casts the proof along it.
 //! The comparison is replayed: soft steps are left to antt, a hard step is a lemma of the base, and a congruence is a line λ i. t,

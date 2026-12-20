@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The specification's own run texts for section 11, as far as the model's reader takes them
 //! (harness/terms/fx; each is named as it is there). For a text that the rules admit: the clauses are

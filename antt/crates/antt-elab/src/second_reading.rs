@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Two readings of one text, held together by the kernel: for a build that tests antt (`tools/cfg/second-reading.toml`).
 //! `tools/second-reading/README.md` has the variables and the lines of the report.

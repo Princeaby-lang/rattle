@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Costs, reads, ranks and heights, the bytes of an answer, and the built-in definitions.
 use crate::grammar::{Res, want};

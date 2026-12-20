@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # measure.sh SEED COMMAND..  runs each scenario of the stress test, which COMMAND starts.
 # It fails on a fault, or if peak RSS passes the scenario's limit. A small leak can stay under that.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! How a declaration's report is written as bytes for a later run of the same build ([`crate::wire`]). A type with private fields has its list in its own file.
 

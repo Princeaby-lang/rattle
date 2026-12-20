@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A quoted text, `"…"`: how one is read and how one is written. One pair of
 //! functions for the surface lexer, `antt fmt`, the printer and the native extensions whose literals

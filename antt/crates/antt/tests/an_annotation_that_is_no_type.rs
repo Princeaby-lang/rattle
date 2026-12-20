@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `let x : K = t in u` and `the K t` take a form for `K`, and 𝕀, 𝔽 and `[φ]` are none
 //! (`docs/kernel/theory.md`, row Δ2). Each text here writes one of the three there, and must be refused.

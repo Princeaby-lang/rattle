@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! For a test over a consumer's project. A consumer's project lives outside
 //! antt's folder, and its project file names antt's libraries as `../antt/…` or `../../../../antt/…`. So its texts are copied into a scratch

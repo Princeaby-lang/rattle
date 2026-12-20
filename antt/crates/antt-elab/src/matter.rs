@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What antt has to say, as data: a value of an enum, with typed fields and no sentence (how a place is
 //! converted and what proves it: docs/elaborator/messages-as-data.md).

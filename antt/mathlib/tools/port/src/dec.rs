@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The decompiler: a second translation of a theorem's value, with State::dec on. At the head of check, infer and coerce the rules of
 //! dec_rw, dec_arith and dec_elim may answer with a shorter term or a tactic's call. An answer stands under a mark (Tr::site, Tr::mark), which prints nothing.

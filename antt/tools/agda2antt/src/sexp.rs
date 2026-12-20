@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The S-expression stream the Agda side (agda/Agda2Antt.agda) prints: atoms, strings in
 //! Agda's primShowString escaping, bracketed names ["Q.name" m i], and lists.

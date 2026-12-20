@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Shows, from Bazel's own log of actions, that these crates build separately, in a pipeline, and stop early.
 # Run it from the workspace's root. It edits the sources in place, and puts them back.

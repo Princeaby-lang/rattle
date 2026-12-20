@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! How an implicit argument is printed for a reader of the surface language: written `{x = t}`, or left out
 //! where a printed argument determines it exactly; and a head's level arguments likewise. So two terms that

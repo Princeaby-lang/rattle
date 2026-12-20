@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A 'with' in a function of a section whose parameter is typed through a one-clause NAME. Agda
 -- 2.8.0 keeps the name in the type of the with-function it makes for this module; where it writes

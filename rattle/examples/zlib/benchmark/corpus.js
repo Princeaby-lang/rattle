@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 // Makes corpus/SET/FILE from sources, and checks it against corpus.sha256.
 import { ok } from "assert";

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """plantm.py ROOT LABEL OUT N: a mutation test of the comparer. Draws N pairs that CONVERT under LABEL, spread over the sets, and writes OUT/plantm:
 the same texts with the k-th member's body changed, 'zero' to '(suc zero)' in one right-hand side. Run the set as any other: a mutant that is still

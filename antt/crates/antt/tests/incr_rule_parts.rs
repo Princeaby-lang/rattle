@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The per-declaration reuse rule, one part at a time:
 //! inputs of a declaration group's cache key and the eight sources of recorded reads,

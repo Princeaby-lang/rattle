@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Down from a module that a facade passes on, into a library that the reader does not declare. The libraries stand as Rattle's do: `C` is the facade over `CP`; `SP` declares `C` and
 //! passes a module of it on; `S` is the facade over `SP`; `A` declares `S` alone.

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A function that is a chain of field projections short of the last field's hidden binder:
 -- 'Str.pick r' is 'Ops.pick (Str.ops r)', short of n. antt's fields have no hidden binders, so

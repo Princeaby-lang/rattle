@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- 'refl' inside a declared record's pair pattern under a 'with': antt's records have no
 -- constructor patterns, and 'refl' must refine the clause, so the converter gives the

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A blank as antt prints it, `?0 k` and `?ℓ3`, is read as a blank, and `_` is read as a level and where a type is read: a goal
 //! that shows a blank can be pasted back.

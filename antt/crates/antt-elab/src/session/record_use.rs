@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a session did about a record for a declaration's group ([`super::DeclReport::record`]): which
 //! pack the record came from, and which read made it stale. Written by `admit_recorded`

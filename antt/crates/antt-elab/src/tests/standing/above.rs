@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The roots that wait above an edit. [`World::run`] holds each root that is not visited to a visit, which must take its file, and to a fresh run.
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A tuple pattern at a type that is not yet known says that the type is a product, where nothing else can decide it any more
 //! (spec §4.4, §4.5). And a projection of a variable in a metavariable's spine is a variable of its own (spec §5.3, §5.9).

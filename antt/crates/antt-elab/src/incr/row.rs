@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A table row as another group's elaboration sees it ([`Row`]) and as the cache hashes it ([`rhash`]).
 //! The macro below writes both from ONE list of fields, so that elaboration cannot read a field that the

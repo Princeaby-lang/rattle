@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Scope checking: named syntax ([`crate::ast`]) to kernel terms ([`antt_terms::syntax`]).
 //! Resolves local binders and record-telescope fields to de Bruijn indices, level parameter

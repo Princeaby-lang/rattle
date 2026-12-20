@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The audit of the calls that are shown. Nothing at print time checks that a stuck eliminator is the call that it is
 //! shown as. In a build for tests each application that is read as a call is held against it: both are read back with everything unfolded, and must be one term.

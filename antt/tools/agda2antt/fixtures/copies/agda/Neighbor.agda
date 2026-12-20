@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- An inner module with a parameter of the record's own type right before the record it opens:
 -- types alone cannot tell which a copy's clause is about. Inner's own 'app' (a copy of R's) binds

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A lemma whose own signature keeps its binders hidden, given where a type asks for the same
 -- hidden binders nested inside it: Agda stores the value eta-contracted (the bare lemma). The

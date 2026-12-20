@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Rules for case splits in proofs. Lean eliminates into Prop through a motive, so the goal and the branches would be under El.
 //! Here a structure is taken apart by its projections, and other splits call the lemmas of Base.Cases, which keep the goal's shape.

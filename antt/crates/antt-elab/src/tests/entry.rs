@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The session's entry below the parser (src/session/entry.rs), driven here by antt's own scope
 //! checker one group at a time, so that what it returns can be held against a file check of the

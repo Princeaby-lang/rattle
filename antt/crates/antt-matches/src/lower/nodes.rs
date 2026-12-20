@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The terms of the nodes: a split and an `ind` node (5.1, 11.6), an opening (8.1), a `rec` node (11.7), a
 //! leaf (9.7). The order of binders and arguments is 9.4's table.

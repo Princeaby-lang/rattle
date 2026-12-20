@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Every library source file must already be in `antt fmt`'s canonical form: antt's own lib/ and
 //! the libraries below it, the native extensions' modules, each port tree's own libraries (the source roots its antt-project.json declares under its own

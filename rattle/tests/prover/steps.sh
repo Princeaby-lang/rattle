@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # What the scripts here share. Each sources it, with a scratch folder and each library's name and folder as arguments.
 set -euo pipefail

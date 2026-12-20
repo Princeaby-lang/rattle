@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A second reading of coverage. antt compiles a function's clauses to eliminators; the kernel types
 //! the result, but that the clauses are ALL the cases is the word of the compiler of matches

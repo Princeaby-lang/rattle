@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a check tells while it runs ([`Progress`], [`Event`]): which events, in which order, on which thread; that what is told
 //! of a module is what the check's answer says of it; and that a check says and writes the same with a listener and without. Then what a check

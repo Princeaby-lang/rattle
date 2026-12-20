@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # A body may mention something that has no statement in the logic. Its author is told what that is.
 source "$(dirname "$0")/steps.sh"

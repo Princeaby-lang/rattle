@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The surface builder held against a text: what comes back when a front end hands the builder
 //! (`antt_elab::build`) and the session entry (`antt_elab::session::entry`) something that antt's own

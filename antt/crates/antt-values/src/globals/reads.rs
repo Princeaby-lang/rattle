@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Reads: the facts about items on which a task rests, for the cache. Outside `globals` an item is seen through the getters
 //! below, through the rows of shape.rs and through need.rs, and each of them notes what it shows. Left unnoted are:

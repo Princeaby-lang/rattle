@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # score.sh LABEL BIN [VAR=VAL ...]: everything in a row for one way of running antt, and score-LABEL.txt.
 # ROOT: the folder that holds the sets; SETS: their names; REUSE=1 keeps LABEL's first-half reports and runs from the questions on.

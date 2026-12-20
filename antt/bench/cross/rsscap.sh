@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # rsscap.sh GB CMD…  — run CMD; if the resident memory of CMD and its descendants, summed, passes
 # GB gibibytes, kill them all with SIGKILL (CMD then exits 137) after printing "rsscap: killed at

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The findings on forms, `where` blocks and modules, each on a real text: what a Rust caller gets, field
 //! by field. (The words are held to the old expressions where the places are converted, `ElabError::of_checked`; nothing but these rows reads a field that no word prints.)

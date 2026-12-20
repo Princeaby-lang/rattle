@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A ceiling on the stack that a cell of a written list takes. A list is a nest of constructor applications as deep as it is long, and
 //! the elaborator holds frames for each. A front end may write a static array as such a list,

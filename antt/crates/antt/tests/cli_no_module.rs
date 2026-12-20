@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A file that is no module of a library is not checked (docs/packaging.md §2.2): nothing of it
 //! is elaborated, one error of kind `NoModule` stands at its top, and the exit status is 2. The five cases, the fifth

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What is closed over its context: `where` functions, shared parts, questions about dropped text (s4 §4.12, §4.16).
 

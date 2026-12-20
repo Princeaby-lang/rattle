@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Of the macro and of the rules that the files under `matter/` keep. (Here, below `matter`, since `shaped!` is in scope only there. What a caller gets of a real message:
 //! `crate::tests::matter`.)

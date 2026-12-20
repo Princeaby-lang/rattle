@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The findings that the core makes, each on a real text: what a Rust caller gets, field by field. (Nothing but these rows reads a field that no word prints. The words were
 //! held to the expressions that made them before, for the length of one change; since those went, the fixtures and the tests that quote a sentence hold them.)

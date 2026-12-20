@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Field (7.5) and Binder (7.6): the two steps that solve a variable, both by 7.9; and the opening
 //! of a record's variable where a component of it is the one solved (8.2).

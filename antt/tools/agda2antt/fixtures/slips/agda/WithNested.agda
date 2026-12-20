@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A 'with' nested in a with-clause, whose inner branches call the function back. Agda makes
 -- one function for each 'with'; the inner one is lifted over the OUTER with-clause's variables

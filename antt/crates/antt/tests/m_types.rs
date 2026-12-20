@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `std.M`, the M-type of a container, seen from another library: through the built binary, over the real
 //! `lib`. A client has its operations and lemmas, and cannot unfold the construction. The texts are the files of

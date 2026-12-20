@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A body holds each instance of a chain once, though as a tree it doubles with each link. `antt nf` goes by the graph.
 

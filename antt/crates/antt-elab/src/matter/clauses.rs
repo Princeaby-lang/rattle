@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Clauses that findings of more than one kind hold, and that are no part of a reason ([`super::reason`]). This file is the home of no kind.
 

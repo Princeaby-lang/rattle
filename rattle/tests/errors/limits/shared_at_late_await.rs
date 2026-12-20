@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! So many variables cross so many awaits here that most live in the frame. One that is moved out of
 //! and assigned again doesn't, and counts only at the awaits where it holds a value.

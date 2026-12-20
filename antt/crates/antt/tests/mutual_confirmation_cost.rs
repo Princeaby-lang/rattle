@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guards: what the check of the written clauses (docs/elaborator/s6-what-the-kernel-is-asked.md) costs a `mutual` function block. The members' eliminators
 //! are bound outside their arguments, so that two unfoldings of a member share their cases, and the members name one definition for each motive and case.

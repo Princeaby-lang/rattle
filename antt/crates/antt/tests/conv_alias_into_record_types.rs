@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Two FOLDED applications with different heads — a definition and an alias of it, the shape a
 //! library's private abbreviation makes against its caller's spelling of the same thing — compared

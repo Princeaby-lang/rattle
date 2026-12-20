@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Inside an attempt on two calls, a closed call that stands against a term stuck on a variable is not computed to its end; a call that names the variable is.
 

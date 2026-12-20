@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Every kind of hole under every kind of reader; a hole that is dug, filled and dug again; a plug-in's module over a hole.
 

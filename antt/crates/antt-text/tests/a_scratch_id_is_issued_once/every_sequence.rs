@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Every short sequence of calls. This is the walk that first showed the misuse, on the API as it
 //! is now. A caller builds a well-typed candidate definition

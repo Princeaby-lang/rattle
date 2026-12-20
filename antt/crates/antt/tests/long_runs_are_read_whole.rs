@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A system, or a composition's tubes, can have more parts than fit in sixteen bits. The kernel
 //! keeps such parts in one run (`Terms::args`), and a length or an index that wrapped anywhere on

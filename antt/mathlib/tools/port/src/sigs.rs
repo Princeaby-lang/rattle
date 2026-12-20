@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Holds each row of base/NAMES.tsv (TR_SIGS) or each item of the library (TR_HELD) to the signature that Lean's type translates to,
 //! and a definition to Lean's body.

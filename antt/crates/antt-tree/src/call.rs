@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A tactic's call as a closed task (s4 §4.13): terms go in, a term comes back. The core elaborates the text of a call; a tactic looks at
 //! its forms at most.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A tuple whose type is not yet determined is put off until the rest of the call is read, and tried again. The refusal
 //! of such a try shows no type, so none is read in order to be shown.

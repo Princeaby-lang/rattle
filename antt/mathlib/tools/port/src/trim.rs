@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! For a client's exact text, after all is translated: drops the codes that a declaration takes and doesn't use, from its signature and
 //! from all its uses, puts an auxiliary proof in the place of its one call, and spells the connectives as the library does.

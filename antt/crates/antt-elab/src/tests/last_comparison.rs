@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A definition's last comparison is left to the kernel (spec §4.1, "The last comparison"): where, where not, and what a
 //! refusal then reads and costs.

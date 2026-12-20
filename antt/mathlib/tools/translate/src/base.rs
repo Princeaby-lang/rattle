@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Reads base/NAMES.tsv, the table of Lean constants for which the base library has a declaration written by hand.
 //! Gives the AnTT name of each part of an item: the table's if it has a row, else the one that names.rs makes.

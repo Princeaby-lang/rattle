@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The types that lets state. antt would write out the type that it infers, with little shared, and compare it anew at each use.
 //! So a shared term states the type at which it is most often used, and that type shares its parts with the rest.

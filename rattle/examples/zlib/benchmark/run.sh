@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # run.sh [WORK] fetches, builds and measures everything in the folder WORK. README.md lists the settings.
 set -euo pipefail

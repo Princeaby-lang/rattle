@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # A type's `facts` are a goal of its own crate, and no two types' laws rest on each other.
 source "$(dirname "$0")/steps.sh"

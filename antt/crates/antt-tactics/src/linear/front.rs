@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What is done before the search: variables that differ by a constant become one, rows that have no part in what fails are dropped, and
 //! the variables are put in order. The last is made least first: that with the longest coefficient, then one that stands for several

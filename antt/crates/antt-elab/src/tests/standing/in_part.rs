@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A checked file IN PART (docs/packaging.md §4.3a): the file of a module that was not admitted whole. It holds what was admitted, and states what was not: on its
 //! `skipped` line the reports of the declarations that were plainly skipped, for resting on a name that was not admitted; on its `refused` line the names of all the others.

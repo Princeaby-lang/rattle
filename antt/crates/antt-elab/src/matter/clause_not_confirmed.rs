@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `ClauseNotConfirmed`: the compiled function does not satisfy a clause as it is written, as found by the compiler of matches (the matches specification, 18.3).
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The tree of modules of a generated library (docs/packaging.md §1). In antt a file under 'src' is
 //! a module because a line 'mod B' or 'pub mod B' in its parent's header says so: 'src/A/B.antt' is

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a function by clauses over two circles and a deep ℕ whose path-constructor
 //! clauses are all holes. Each hole's boundary names the holes beneath the faces it meets, so

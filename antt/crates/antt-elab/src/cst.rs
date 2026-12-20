@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Concrete syntax (spec §1.2 phase 3): declarations, binders and bracketing structure, with
 //! application sequences left *unresolved* — `a + b * c` is the item list `[a, +, b, *, c]`

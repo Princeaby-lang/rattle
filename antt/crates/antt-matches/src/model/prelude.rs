@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The model's table: Id, ℕ, Bool, ⊥, ⊤, ×, Both, Vec, Fin and Le. A test adds what else it needs by
 //! [`Model::declare_data`], [`Model::declare_con`] and [`Model::declare_record`].

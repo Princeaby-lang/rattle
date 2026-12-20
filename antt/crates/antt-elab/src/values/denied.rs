@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Words for a no of the kernel's rules, which gives its kind alone: the rules are run on values, and tell the place and what they compared there.
 

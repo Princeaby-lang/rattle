@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Small readers of the scoped text alone. Of clause BODIES, before the compiler of matches builds its tree: the recursive calls,
 //! syntactically (matches §11.5, §11). `matches_sem/text.rs` walks a body with [`Walk`], takes each call's arguments with the positions that they are

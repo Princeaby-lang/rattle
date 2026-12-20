@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The stack budget: how far down the running thread's stack reaches, so that recursion as deep
 //! as the input is refused with an error while there is still stack left, instead of running into

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The interface object: what a module tells its importers of its names. A row names another row of the object by its place in `globals`, and
 //! anything else by its stable name.

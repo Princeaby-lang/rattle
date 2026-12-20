@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! AnTT text from out.rs's slots. A subterm that would print more than once under the binder of its innermost variable is bound there by a let.
 use crate::out::*;

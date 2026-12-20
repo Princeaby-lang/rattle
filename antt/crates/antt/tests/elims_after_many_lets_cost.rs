@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An `elim` expression that is not flat has its cases checked, each closed over what it names of the context (docs/elaborator/matches, 13.11). It does not pay for the rest.
 

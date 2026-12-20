@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: `rw`'s walk over a CLOSED numeral that the goal computes to
 //! (docs/elaborator/s4 §4.13 "Where it looks"). `big` rewrites `zero` in a goal holding

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A refusal that was kept says what a fresh check says. The fixtures that are refused are checked as whole libraries, over an empty cache and again; and each module
 //! whose refusals were kept is held to that first check, and some to a check of the module alone, with no cache: so the words do not go by what else the session holds.

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Matches inside a declared pair that the converter must see that antt will take (src/uncurry.rs,
 -- matches_solvable and indices_solvable): a family with SEVERAL constructors at an index written as a

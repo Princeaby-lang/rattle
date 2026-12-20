@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Whether a function's own match waits. The function is run on variables, and again at each constructor that its match meets.
 //! What that leaves is kept, and serves all calls of the function with as many arguments.

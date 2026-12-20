@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `Globals::judge`, `Statement` and `Judged` as a Rust caller outside the crate meets them:
 //! the three answers of each statement, what a `Judged` says, and how a broken

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A guard for the cost of matches §6.5's "what does this entry's type mention" question
 //! (matches §6.5): at every split the

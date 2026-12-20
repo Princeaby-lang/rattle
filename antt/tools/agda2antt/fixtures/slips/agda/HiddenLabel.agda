@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A hidden argument's name is a LABEL (call sites write '{x′ = …}'), so the converter cannot
 -- prime it; the other binders of the signature must keep off it. The unnamed first argument is

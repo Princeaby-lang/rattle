@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A library with HOLES is served from the cache under `--allow-holes`: a module
 //! all of whose declarations are admitted or stand in by their signatures gets a checked artifact

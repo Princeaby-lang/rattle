@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: an `elim` of a hypothesis whose type is small in memory and doubles, written out, through a blank that is solved later. The compiler of
 //! matches must come to the wrong case without writing that type out; else the declaration stops at the step limit, and its mistake is not told.

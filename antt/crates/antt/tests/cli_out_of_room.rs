@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The verdicts at a limit through the command line (docs/elaborator/s5-metavariables.md §5.7): a refusal at a
 //! limit (here the term arena, the stack and the step limit) is no rejection. `antt check` says so in a line of

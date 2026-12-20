@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The decompiler's rules for arithmetic: what ring, linarith, norm_num and their like leave, as calls of antt's solvers. The solvers in base/solve predict what these accept.
 use crate::big::Big;

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `Parse`: the text is not in antt's grammar. Of this kind too, as they were before they were findings: a syntax that is imported from a module with no plug-in, and three bugs of a plug-in's that
 //! the reader and the formatter meet where they ask it about a use of its syntax.

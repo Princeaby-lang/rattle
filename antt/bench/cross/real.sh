@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # The cross table's antt-over-time rows (bench/cross/README.md, the `real.sh` entry): antt alone on
 # three pieces of real code in this tree — the surface library lib/, the cubical port's

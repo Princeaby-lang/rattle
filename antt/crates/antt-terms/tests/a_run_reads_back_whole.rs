@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The term arena keeps a node's many parts in a RUN: arguments (`Terms::args`), named fields
 //! (`Terms::fields`) and level arguments (`Terms::level_args`). The law of a run: what was put in

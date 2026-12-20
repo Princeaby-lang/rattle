@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! English sentences for what the kernel hands out as data. The kernel's own tests compile this
 //! file by its path, so it names nothing of this crate.

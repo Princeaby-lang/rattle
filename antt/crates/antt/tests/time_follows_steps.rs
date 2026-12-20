@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Time follows steps: of four long texts, made here, none takes longer for each step
 //! counted as it grows. A file of many unfinished declarations takes time in

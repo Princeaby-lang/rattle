@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Writes a value as a term in one of the forms: its head is computed as far as the form asks, and then its parts are written, each at its type.
 //! Which bounded readings succeed turns on the steps charged here: beside what computing costs, one for each value that is new.

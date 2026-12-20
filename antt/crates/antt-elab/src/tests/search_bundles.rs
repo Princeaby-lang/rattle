@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A lemma about a bundle, `… → Q R 𝓡 (𝓡.op a b)`, at a goal whose bundle is a constant, end to end.
 

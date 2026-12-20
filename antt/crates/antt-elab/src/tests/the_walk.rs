@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The walk down a dotted name (`crate::scope`, `scope/means.rs`): each step asks the tree of `mod` lines first. What a name means, and what is said of
 //! it, does not hang on what else the file names. So through a module that another passes on, at the first name, and where the module reached is the file's own.

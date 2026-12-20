@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The artifact-identity oracle: a module LOADED from its checked artifact (docs/packaging.md
 //! §4.3a; the binary body of format 10) holds, item for item, the kernel items that

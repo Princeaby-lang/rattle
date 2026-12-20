@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The calls that are rules of the core (s4 §4.13, §4.8): `first_of`, `cap`, and a term that is tried before one in reserve.
 //! A *row* is a `first_of` with the rows in its list written out. *Lists* are the arguments of a call in a row, the *outer* call, and

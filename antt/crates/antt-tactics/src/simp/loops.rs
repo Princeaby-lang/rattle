@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What goes on for ever (s4 §4.13): a ring of rounds, a term that is put back inside its own result, and an equation that fits its own
 //! result.

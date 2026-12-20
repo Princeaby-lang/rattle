@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt nf` says what a definition computes to, with EVERYTHING unfolded: abstract definitions too, whoever may unfold them in
 //! a proof (spec §4.14, "What is shown"). And what it prints is read back as a body at the definition's own signature.

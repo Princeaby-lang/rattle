@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Norell's loop, three ways, through the built binary. In each, a cast is let through only by a comparison that waits for a blank.
 //! Until a term that waits was stood for (spec §5.3 "A term waits for its type") antt computed with the casts,

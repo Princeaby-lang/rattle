@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a refusal at a limit tells of the task that met it: where it stood, and where its steps had gone. The finding is `kernel_rejected`'s.
 

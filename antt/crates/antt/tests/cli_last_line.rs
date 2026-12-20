@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The last line of `antt check` over a project, "… checked together: …". People read that line alone, so it must never look like a pass where the
 //! exit status is other than 0. The counts of declarations in it can: a module that stops (at a layout error, a parse error, a `use` line that names a

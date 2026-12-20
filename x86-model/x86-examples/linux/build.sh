@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Builds work/vmlinux, and work/initrd with busybox and ./init.
 cd "$(dirname "$0")" || exit
 . ../common.sh

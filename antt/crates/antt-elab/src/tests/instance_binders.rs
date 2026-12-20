@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The binder `⦃x : A⦄` and what is written for it (spec §4.11): what is refused and in which words, what is printed, and what a checked file keeps.
 //! (What is admitted: `fixtures/surface/accept/core/InstanceArgumentsAreGivenInTheirBrackets.antt`.)

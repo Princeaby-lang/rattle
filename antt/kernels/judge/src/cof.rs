@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cofibrations. Nothing is ever assumed: a hypothesis is split into clauses, and the solution of each is substituted
 //! into what is in hand. So a cofibration holds exactly when it is `TOP`.

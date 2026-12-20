@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 {-# OPTIONS --cubical --guardedness #-}
 -- A term variable bound BEFORE a level of the same name: Agda lets the later binder shadow the

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Parser tests (spec §2.3 and Appendix A, docs/elaborator/): the bracket-group
 //! classification, the keyword forms, and the pointed errors.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A metavariable is a variable from the level [`METAS`] on. One that is solved stays folded in values, as a definition does, until it is read through.
 

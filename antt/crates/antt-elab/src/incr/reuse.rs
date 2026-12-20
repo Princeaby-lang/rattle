@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The REUSE RULE's two halves (crate::incr; design note "Per-declaration reuse within a file"):
 //! making a [`Record`] of a group this run elaborated and admitted (or, under `--allow-holes`, holds

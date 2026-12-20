@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The parts of types, constructors, records and functions, each with its type, and the form written anew over them.
 //! No form's visit is inlined into another's: the stack has to hold `NESTING` places, each with the frames of its own form alone.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Why a name is not made, or not minted at a place (`crate::names`): what [`crate::names::NotAName`] and [`crate::names::NameRefused`] hold. It is no kind's home: where such a refusal becomes an
 //! error it is the datum of [`super::scope::Finding::NameRefused`]. Most of these are told to the author of a front end, who handed antt a string or a place; the sentences say so.

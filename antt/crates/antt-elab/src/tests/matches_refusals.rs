@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The refusals of the compiler of matches as data, over the harness's texts (the matches specification, 18.8, test 2). A RUNNER, not yet a pinned test: it does nothing unless
 //! `ANTT_MATCHES_FX` names the folder of fixtures (harness/terms/fx) and the process runs under `ANTT_MATCHES=new`. For each fixture it checks Prelude.antt and src.antt as ONE text and

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Numbers that all parts share. They are numbers of one run: no verdict or term may hang on their order, and no key of the cache holds
 //! them.

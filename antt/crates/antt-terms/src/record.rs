@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Record declarations (`docs/kernel/signatures.md`, "record declarations as negative
 //! signatures"): the negative counterpart of a data declaration. A declared record is

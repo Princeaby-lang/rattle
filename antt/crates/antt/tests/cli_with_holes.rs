@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The record of what was judged UNDER `--allow-holes` (docs/packaging.md §4.3a), under the command itself: `antt check DIR --allow-holes` and `antt report DIR --allow-holes`
 //! over one cache directory, run after run and edit after edit. A module that states a hole or rests on one stands as judged there, unopened, its rows kept on its line. So the kernel of such a run

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- functions that match inside a declared record's pair pattern ('refl', mostly): the uncurrying
 -- pass (src/uncurry.rs) must leave them, or their ARGUMENT LISTS, alone; the README says which

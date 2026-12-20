@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: `simp` on a weakest precondition that goes through a LIST of statements. A state is a
 //! list of cells, and each statement names the state before it six times where it writes the next. So the state after n statements is a small

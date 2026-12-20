@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // The host's first process. It boots /vmlinux in a KVM virtual machine with one processor and a
 // serial port, copies what the guest prints, and halts the host when the guest resets.
 #include <asm/bootparam.h>

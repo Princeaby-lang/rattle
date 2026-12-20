@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a match on an indexed data type makes equal: the index equations of a point, as the text gives
 //! them ([`read`]), and what follows from them for the sizes at its places ([`solve`]). The header of

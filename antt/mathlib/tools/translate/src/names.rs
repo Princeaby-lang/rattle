@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! AnTT names for Lean's constants, binders, fields and modules. The constants are named once, before the translation starts.
 //! The text mentions globals without their modules, so each constant gets a name of its own: List.cons_append is List-cons-append.

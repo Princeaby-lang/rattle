@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! TRUSTED, and safe: the lasting nodes of a session, in which all its threads look before they make one.
 //! The proof assumes that an answer is no tree or one that was added. That it is the right one is tested.

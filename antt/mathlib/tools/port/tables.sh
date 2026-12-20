@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # tables.sh TOP: rebuilds, in the folder tables, the dumps, the casts and the interface that client and held need.
 # over.sh calls it in WORK, with the programs built. tables/env then has the translator's settings for a run over the library.

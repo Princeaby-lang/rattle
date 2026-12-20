@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A module with a parameter. Applying it makes Agda copy every data type, record, constructor
 -- and field declared here into the applying module (tools/agda2antt/README.md, "Module

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `grw` (s4 §4.13): a goal `R a b` is rewritten by the rules of the list in turn. A transitivity splits the goal at a new middle, congruences
 //! lead to the place, and the answer is the listed lemmas applied. It knows no relation but those of the list.

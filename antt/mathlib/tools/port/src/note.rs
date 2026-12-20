@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Notation: terms of out.rs are written by the rows of base/notation/TrNote.lean. A row is a Lean abbrev, whose translated body is the pattern.
 use crate::big::Big;

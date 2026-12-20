@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The two laws of a probe `{! e !}` that stands where a type is expected (docs/elaborator/s4 §4.7):
 //! the declaration's status is that of the same text with a bare `?` in the probe's place; and, where that is no rejection, the probe

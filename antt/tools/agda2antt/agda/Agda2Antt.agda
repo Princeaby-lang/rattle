@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- agda2antt, Agda side: render reflected definitions as S-expressions and walk the
 -- definition-level dependency closure of a seed list, printing one record per name through

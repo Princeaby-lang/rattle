@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A `mutual` block of functions unfolds as a whole (spec §4.14): one symbol, every member sealed under it, what is
 //! said of bodies said of the block.

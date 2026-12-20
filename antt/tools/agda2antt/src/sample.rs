@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! 'agda2antt sample': asks Agda for the values of closed terms, for a check that a converted
 //! library computes what Agda computes (tools/agda2antt/README.md, "The name table and the

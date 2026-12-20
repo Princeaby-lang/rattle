@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Native literals whose texts are about as long as a display's cap, in refusals, in goals, two in one term, and strings. With debug assertions antt
 //! holds a copy's layout against the plain printer's text, and each hover against a second print of it that has no cap. So it is enough here that nothing is caught.

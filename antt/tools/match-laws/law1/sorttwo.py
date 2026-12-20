@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """sorttwo.py ROOT LABEL [SET ...]: the groups at two verdicts, SORTED (mktwo.py wrote the questions; antt has run). Each refused member beside the first admitted one is
   LIMIT         refused for a resource limit: cost is not invariant under conversion (1.5)

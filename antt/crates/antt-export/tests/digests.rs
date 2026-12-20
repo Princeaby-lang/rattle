@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The second writing of the encoding is held to the digests of the first, `antt_text::digest`: over every item
 //! of every accept fixture's session, the prelude's among them; and, for the definitions of every

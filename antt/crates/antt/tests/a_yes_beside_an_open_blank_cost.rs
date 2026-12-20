@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Two towers of types that are equal by unfolding, over an implicit argument that only a later argument decides. Each level names the one below twice, so the
 //! comparison is short only if what held is remembered, though the unifier had to say yes at the bottom.

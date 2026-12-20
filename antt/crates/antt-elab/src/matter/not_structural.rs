@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `NotStructural`: a recursive call that antt cannot serve by an induction hypothesis. All but `RecursiveCallAtOtherLevels` are the compiler of matches' (the matches specification, 18.3).
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the core sees of the session. A look goes through [`Seen`], which lists its read, or says at its lint why it lists none.
 //! What the core's machines read of `item`, `late` and `bindings` is listed by `has_read`.

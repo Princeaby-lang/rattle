@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # build.sh: builds antt and antt-core in target/pgo/release with profile-guided optimization.
 # It builds both with counters, has them check antt's own libraries, and builds again with the counts.

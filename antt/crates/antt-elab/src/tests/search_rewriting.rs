@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `search L` rewrites a goal that nothing else proves by the equations of `L` (spec §4.13, "Rewriting"), end to end.
 

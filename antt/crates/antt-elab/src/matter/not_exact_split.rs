@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `NotExactSplit`: the clauses do not say which argument is matched first, or do not agree on how many there are. (What the compiler of matches finds; the matches specification, 18.3.)
 

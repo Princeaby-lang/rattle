@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The price of a search for tied occurrences, in checks: as many as it would take to mend each refused part by trial, though `tied` finds the cure directly.
 //! So a large and tangled goal runs out of steps early, and `rw` goes on to read the calls as they are written, which leaves the shorter goal.

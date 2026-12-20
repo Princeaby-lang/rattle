@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `rw L`, `rw⁻¹ L` and `simp L` with no last term: what is left is closed by reflexivity (spec §4.13).
 

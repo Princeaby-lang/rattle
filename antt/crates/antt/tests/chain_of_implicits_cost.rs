@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard for a chain: two chains that are equal and not one, `a(k+1) = a(k) → a(k)` and `b`
 //! likewise, are compared in steps that grow with their length. With the typing context in the key of conversion's record they doubled

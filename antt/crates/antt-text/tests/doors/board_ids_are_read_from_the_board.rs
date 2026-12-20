@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A load's items are seen by nobody else until they are installed; nothing is installed, and no second load begun, while a
 //! load is in flight.

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A data type one of whose constructors ends at an index that is a definition applied, stuck on
 -- the constructor's own field. antt makes every match on such a type by index equations, and

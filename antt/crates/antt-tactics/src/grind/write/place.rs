@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! From a loose term to a term of the call's context. The kernel reads a term as a tree, so a part that is repeated is bound by a
 //! `let`, right under the innermost binder whose variable it names.

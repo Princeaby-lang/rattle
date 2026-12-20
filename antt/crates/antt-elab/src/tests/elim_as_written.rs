@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An eliminator that no call stands for is printed as one writes it, `elim e as P [ … ]`, and such an `elim` states its type.
 //! Each text here is read, printed, and the print is the text.

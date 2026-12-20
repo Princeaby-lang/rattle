@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Finds, in what a run hands back, a fault of antt's own. The session catches a panic in one declaration, lists it
 //! (`report::Caught`) and goes on (`TaskCx::task_or_bug` in `src/session/words/runs.rs`), so two compared runs can meet the same fault

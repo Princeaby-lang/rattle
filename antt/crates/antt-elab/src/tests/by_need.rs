@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! LOADING BY NEED (`crate::by_need`): a check whose caller wants nothing of the session afterward loads, of a cached module that it opens, the data
 //! declarations, the records and the definitions that are asked for. What such a run says and writes is what a run says and writes that loads every module whole. Each text here

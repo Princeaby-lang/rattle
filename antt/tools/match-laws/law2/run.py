@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # run.py DIR LABEL BIN [VAR=VAL ...] : 'antt report --no-cache Lib.antt' in every folder under DIR (a set: OUT/v or OUT/e), LABEL.json and LABEL.err beside each text.
 # A WAY OF RUNNING antt is the program and the variables. 16 at a time, each under nice 19, ulimit -v 12 GB, timeout 900 s.

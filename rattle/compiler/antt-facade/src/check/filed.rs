@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What antt infers in or beneath an axiom's statement may differ from one check to the next. So a check that
 //! accepts a folder's axiom takes each module that the check of the whole folders had from that check's files.

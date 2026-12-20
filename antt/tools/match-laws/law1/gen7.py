@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # gen7.py OUTDIR: groups of spellings over mixed index places, dependent one-element indices, parameters, goals naming the index, mutual pairs.
 import os

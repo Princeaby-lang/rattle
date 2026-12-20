@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Functions that the elaborator calls when it is already deep in a term. It checks the stack
 //! budget (`probe_stack`) at each level, so it may have used all but `StackBudget::MARGIN` when it

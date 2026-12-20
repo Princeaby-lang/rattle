@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt info`'s fillings, held from outside (`antt_elab::fillings`). The promise of an answer: all its
 //! changes, made together in the text asked about, give a text that elaborates to the same statuses

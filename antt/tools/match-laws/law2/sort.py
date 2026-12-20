@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # sort.py OUT LABEL [show] : LAW 2's SCORE for one way of running antt (LABEL: what run.py wrote in OUT/v and OUT/e). Writes OUT/score-LABEL.txt (printed too) and OUT/fails-LABEL.tsv (a row a failure).
 # For every family whose BASE is admitted, and every instance whose witness of σ is admitted (else VOID):

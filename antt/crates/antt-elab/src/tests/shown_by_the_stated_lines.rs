@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What antt shows of a module that a host builds, a goal, its context, a refusal's terms, is written as a text with the module's stated `use` lines would have it written.
 

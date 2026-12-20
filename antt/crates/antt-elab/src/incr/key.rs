@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The KEY of a scoped declaration group (crate::incr): SHA-256 over a canonical serialization,
 //! free of absolute positions, of the group as the scope checker resolved it — so that it

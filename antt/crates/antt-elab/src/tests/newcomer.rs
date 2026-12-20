@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a newcomer meets in the first hour, and what antt then says: advice that can be written as it stands, a definition with holes that
 //! does not compute, a hole with no type, and an `elim` on a term that is no variable.

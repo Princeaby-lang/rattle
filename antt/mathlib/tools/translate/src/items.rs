@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Finds what is to be translated: all the items that the roots use, directly or not, in a fixed order.
 //! An item is a constant, or its copy with some levels at Prop (level.rs). This step comes before the translation.

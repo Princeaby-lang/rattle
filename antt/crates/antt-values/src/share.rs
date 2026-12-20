@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What large solutions cost where they are written many times: which are to be functions of their own, and which values are
 //! left to a blank until a term is finished.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What antt's grammar of faces refuses beyond what the rules need (theory-data.md, S6 and 17.3).
 use super::*;

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Inside a record declaration antt reads a bare name as the earlier field of that name, so an
 -- IMPORTED name spelled like a field must be printed qualified there: 'c : x0 ≡ x' with x0 the

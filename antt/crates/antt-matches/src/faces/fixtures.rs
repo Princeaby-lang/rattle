@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Section 14, and what section 11 says of a cube (11.3's pool; 11.5's premise 2; 11.9.3, 6), on the model's dimensions:
 //! run texts of the specification's own, through the model's reader and the whole crate.

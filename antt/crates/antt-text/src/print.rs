@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A plain printer for core terms. The kernel prints nothing: a refusal of its carries the terms that it shows, and
 //! `refusal.rs`, beside this file, prints them by this. It knows the core syntax and the binder-name hints

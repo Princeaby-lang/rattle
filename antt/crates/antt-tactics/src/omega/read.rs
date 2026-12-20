@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Types as statements, and numbers as sums over atoms. What has been learned of a value, or of a pair, is kept for the whole call.
 

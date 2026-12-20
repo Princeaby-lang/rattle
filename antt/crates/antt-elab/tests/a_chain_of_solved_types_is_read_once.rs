@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `let x₁ = dup x₀ in let x₂ = dup x₁ in …` leaves a chain of solved metavariables for the types, `?Aₖ := ?Aₖ₋₁ × ?Aₖ₋₁`. A hole beneath
 //! them, with a hypothesis whose type names `xₙ`, has that type read back for its placeholder. Each link is read once at a depth, so

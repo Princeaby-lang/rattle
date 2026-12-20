@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! How an Agda type's Π-spine becomes an antt signature: which binders are level parameters
 //! (hoisted into the prenex '{ℓ…}' group wherever they stand), which hidden binders may stay

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The scope checker's findings as data (`crate::matter::scope`): what a Rust caller gets of a refused leaf of a `use` line, and, in the table at the end, of a refused declaration, pattern,
 //! binder or term. EVERY FIELD OF EACH VARIANT IS ASSERTED: nothing else reads those that no word prints. (Those of a plug-in's syntax: `super::plugin`. That of a `use` line that is given as data: `super::attack_priv`.)

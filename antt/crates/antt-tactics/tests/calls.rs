@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Calls of tactics through the core's task, with the kernel behind the door. This is a crate of its own, and it compiles
 //! the very files of antt's tactics: so rustc holds that they get nothing that a plug-in's tactic does not.

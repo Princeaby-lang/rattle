@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The one file with `unsafe`: memory that is mapped and committed as it is needed, a machine kept with what it borrows, and a
 //! borrow that is lent to it for a call.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the refusals of a match share (the matches specification, 18.2 and 18.3): the structs and the small enums that ride on their findings, the words that those have in common, and
 //! [`CODES`], the list of the codes. The findings themselves lie in their kinds' homes, beside this file; most have `of` for their first field.

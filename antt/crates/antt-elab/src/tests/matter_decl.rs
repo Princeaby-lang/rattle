@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The findings that `elab/decl.rs` makes, each on a real text: what a Rust caller gets, field by field. EVERY FIELD IS ASSERTED, through the report's `matter`: nothing else reads those that
 //! no word prints. Each text also goes through old beside new (`ElabError::of_checked`) and the audits of the message, which run where its words are asked for.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The project file's `"native-extensions"`: how it is read, how it joins what the host enabled
 //! ([`natives_of`]), and that a session over a project asks for itself.

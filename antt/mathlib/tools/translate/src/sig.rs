@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! How a constant is presented: the binders of its signature, which types bring their codes, and the shape of each proof.
 //! A signature is computed once for each item and shared by all threads.

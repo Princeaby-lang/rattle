@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Chains and nests as proofs and programs have them. Four times the length takes less than the listed multiple of the steps and bytes: six, where the cost goes in line
 //! with the length; twenty, where it is known to go by the square.

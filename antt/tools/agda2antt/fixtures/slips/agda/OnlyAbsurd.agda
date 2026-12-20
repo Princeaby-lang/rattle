@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A function ALL of whose clauses are absurd, of unlike lengths: the result type '¬ T a' is a
 -- function type, so Agda lets the second clause take one more argument than the first. antt

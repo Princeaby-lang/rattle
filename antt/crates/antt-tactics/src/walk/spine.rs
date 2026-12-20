@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A head with its frames. Its places are the arguments, the prefixes (the head with its first so many frames), what the first eliminator or
 //! projection waits on, and the cases of eliminators. In a `Way`, frame `k` is part `2k` and the prefix before it part `2k + 1`.

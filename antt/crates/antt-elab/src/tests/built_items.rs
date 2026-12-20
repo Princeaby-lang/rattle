@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What an editor's analysis of a text says of a name that leads into a module which a host built: the module has no text of antt's, and
 //! several of its items may be declared at one place.

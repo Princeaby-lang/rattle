@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guards for the choice of what conversion unfolds first (the case
 //! "Two different definitions"): of two different definitions the one whose module stands higher in the

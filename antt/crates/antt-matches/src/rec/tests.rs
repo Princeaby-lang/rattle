@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Section 11 on the model: the two worked examples (N2l, E4l), the texts of 11.5's "Why each part is
 //! as it is", what the reading of the indices refuses, the pool (11.3), 11.8's steps, whole functions

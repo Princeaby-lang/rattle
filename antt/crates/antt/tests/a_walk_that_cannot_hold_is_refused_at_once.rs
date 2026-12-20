@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Two calls whose arguments were found apart are unfolded where they stand, also when the walk along them outruns what one step decides
 //! in place. Each `clause` takes a row whose `tag` it does not read, after seventy other arguments.

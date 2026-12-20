@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! One path, one answer: a table of texts, each read four ways from one file. A `use` line through another module's re-export, a `use` line by the module's own path, a dotted name through
 //! the re-export in a declaration, and a dotted name by the module's own path. Each family says the answer that all of its columns are to give: the verdict, the item that the name means

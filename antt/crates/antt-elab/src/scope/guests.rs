@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Imported syntax (`crate::plugin`), and antt as the guest of another front end's text (`crate::session::entry`).
 

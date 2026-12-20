@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The heads that a type shows, by which a look-up tells a candidate from its goal before a blank is made (s4 §4.11a).
 

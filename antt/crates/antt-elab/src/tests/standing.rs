@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The record of what was judged (`crate::judged`, `crate::session::standing`; docs/packaging.md §4.3a): which roots of a check stand as judged, and that a check says the same with
 //! the record as without it.

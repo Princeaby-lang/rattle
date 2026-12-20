@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A where-helper that calls its parent back THROUGH a function-valued field of the clause's
 -- pattern ('sumTo (f i) a' under 'sumTo (node f) a'): the clause names that field's hypothesis,

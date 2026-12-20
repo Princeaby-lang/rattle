@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! THE RECORD UNDER `--allow-holes` (docs/packaging.md §4.3a). A run under the flag goes by a record of what was judged, as a run without it does:
 //! - it keeps A RECORD OF ITS OWN, `judged-with-holes`, in the cache's own directory;

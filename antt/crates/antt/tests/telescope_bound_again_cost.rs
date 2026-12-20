@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: where the clause compiler binds a telescope again, entry by entry (a match's motive, an untupling, a lift, a hypothesis
 //! presented at a point), it reads each entry's type in the context's environment with the entries bound so far replaced (`clauses::lower`,

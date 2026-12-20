@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `search L` tries `omega` where `L` holds its kit (spec §4.13, "Arithmetic"), through the built binary, over the real libraries.
 

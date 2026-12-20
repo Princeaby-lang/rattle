@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The print of a module that a host built: the groups that it submitted through the surface builder ([`crate::build`]), written
 //! as a text of antt's surface language, with places. docs/printing-what-was-built.md has the design, what is promised of the bytes,

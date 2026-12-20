@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What an editor is told: types at nodes, names and binders, fields at labels, and what was filled in.
 //! A run takes notes, and looks no further than at a goal's head as it stands. The notes are worked out when the group

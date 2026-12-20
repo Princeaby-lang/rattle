@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! From source text to what [`crate::decide`] reads: antt's own parser and scope checker, driven by
 //! a session that admits every group by its names alone. Nothing is elaborated here and the clause
