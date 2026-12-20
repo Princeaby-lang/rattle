@@ -1,29 +1,31 @@
 # Rattle
 
-Research preview. Not maintained and not accepting contributions.
+英語原文存於 [README.en.md](README.en.md)。下文為其文言譯，技術主張與原文同。
+
+研究預覽。不復維護，亦不收貢獻。
 
 > [!WARNING]
-> Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code.
+> Rattle 未經安全審計。勿以之部署，亦勿以之驗證不可信或惡意之程式。
 
-Rattle is a Rust-like, dependently-typed language with the following goals:
+Rattle 者，類 Rust 而具依賴型之語言也。其志有三。
 
-- **Correctness**: Rattle enables end-to-end verification of general-purpose programs, all the way down to their executable's bytes running on the target processor. It includes memory safety by default but scales up to functional correctness proofs of large systems, and it clearly states its assumptions on its environment.
-- **Fast compilation**: Rattle aims for 10x faster debug builds than Rust and fast incremental builds, with less than 100ms from an edit to a binary in incremental mode.
-- **Fast binaries**: Rattle is as expressive as Rust and is suitable for low-level systems programming, from OS kernels and drivers to language runtimes to distributed systems. It has a fully verified, self-hosted O3 backend that is competitive with LLVM O3.
+- **正確**。通用程式自源碼下至目標處理器所行之位元組，皆可端至端而驗。默保記憶體安全，又可上及大系統之功能正確。其於環境之假設，皆明書之。
+- **速編譯**。除錯建置欲速十倍於 Rust，增量建置亦疾。增量之際，自一改至得二進位，不及一百毫秒。
+- **二進位亦速**。表現與 Rust 相埒，宜為底層系統之語言，自作業系統內核、驅動、語言運行時，以至分散式系統。其 O3 後端以 Rattle 自寫，證明完備，可與 LLVM 之 O3 相競。
 
-We built Rattle to enable the development of high-performance, general-purpose programs with strong correctness guarantees and a relatively small trusted codebase. Our design of Rattle is intended to scale to large codebases and with increasing model intelligence, where smarter models can assist with mechanizing the proofs for increasingly complex implementations. We believe formal verification of programs is a critical technology for enabling the correct and secure development of software when LLMs write most code.
+建 Rattle 者，欲令高效能而通用之程式，有強正確之保證，可信基又相對小。其設計欲隨程式規模與模型智力並長。模型愈明，愈能助人將益複雜之實現，化為機械可檢之證明。大語言模型既撰程式之大多，則程式之形式驗證，乃正確與安全開發之關鍵技術。
 
-This repository contains several major artifacts:
+本庫所載之大者有三。
 
-| Folder | Contents |
+| 目錄 | 所載 |
 |---|---|
-| [`rattle/`](rattle/README.md) | The Rattle language: its compiler, program logic, standard library and examples |
-| [`antt/`](antt/README.md) | AnTT, the dependent type theory and proof assistant in which contracts and proofs are written |
-| [`x86-model/`](x86-model/README.md) | A formal model of x86 processors and Linux processes, in both Lean and AnTT |
+| [`rattle/`](rattle/README.md) | Rattle 語言。編譯器、程式邏輯、標準庫與諸例 |
+| [`antt/`](antt/README.md) | AnTT。依賴型論與證明助理。契約與證明書於此 |
+| [`x86-model/`](x86-model/README.md) | x86 處理器與 Linux 行程之形式模型。Lean 與 AnTT 並具 |
 
-## Overview
+## 概覽
 
-Rattle functions are annotated with `requires` and `ensures` contracts, which are expressed in AnTT. For example, this accessor of [a `Vec`](rattle/tests/programs/vec/vec/src/lib.rt) has no bounds check, since each caller proves that the index is in bounds.
+Rattle 之函，繫以 `requires` 與 `ensures` 之契約，其辭皆 AnTT。下為 [`Vec`](rattle/tests/programs/vec/vec/src/lib.rt) 之取元。函內不檢界，蓋凡呼之者，已證其次在界內。
 
 ```rattle
 #[total]
@@ -35,77 +37,77 @@ pub fn at(&self, index: usize) -> &T
 }
 ```
 
-Rattle has fully defined formal semantics on its MIR, the compiler's intermediate representation, and a function's contracts are lifted into proof obligations over its MIR. The compiler then lowers MIR into an x86 Linux executable via its verified backends, and each backend has to prove that it preserves the original program's semantics. Because the surface language does not currently have defined semantics, the frontend's compilation of Rattle source to MIR is trusted. 
+Rattle 於編譯器中間表示 MIR，有完全定義之形式語義。函之契約，升為 MIR 上之證明義務。編譯器復經已驗證之後端，降 MIR 為 x86 上 Linux 之可執行檔。後端各須自證，其所出保存原程式之語義。表面語言今尚無已定義之語義，故前端自 Rattle 源碼至 MIR 之編譯，在所信之列，不在已證之列。
 
-The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootstrapping). See [the threat model](rattle/docs/THREAT_MODEL.md) for more details.
+編譯器自身乃 [直接自 AnTT 自舉](rattle/README.md#bootstrapping)。詳見 [威脅模型](rattle/docs/THREAT_MODEL.md)。
 
-## Demos
+## 演示
 
 ### Rattle
 
-- [A verified compiler](rattle/examples/exprc/README.md) from a small expression language to x86 executables. Its specification is just an interpreter, and its theorem is one line: when Linux loads and runs the bytes it emits, they print what the interpreter returns.
-- [A verified zlib](rattle/examples/zlib/README.md) that decompresses whole files about 1.5x as fast as libdeflate, the fastest unverified library in our preliminary benchmark. Three implementations meet the same 500-line specification, and even the inline AVX-512 assembly is proved.
-- [A verified ray tracer](rattle/examples/ray_tracer/README.md), proved from the physics over real numbers down to floating point, SIMD and threads. Its specification is proven to converge to the rendering equation, and the implementation is competitive with industry ray tracers on millions of shapes (preliminary).
+- [已驗證之編譯器](rattle/examples/exprc/README.md)。自一小品表達式語言，編譯至 x86 可執行檔。其規格即一解釋器。其定理僅一行。Linux 載入並運行其所出之位元組時，所印者與解釋器之返值同。
+- [已驗證之 zlib](rattle/examples/zlib/README.md)。解壓全檔，其速約為 libdeflate 之三與二。libdeflate 者，初測之中最快之未驗證庫也。三實現同赴一約五百行之規格。雖內嵌之 AVX-512 匯編，亦在證中。
+- [已驗證之光線追蹤](rattle/examples/ray_tracer/README.md)。自實數上之物理，證至浮點、SIMD 與緒。其規格已證收斂於繪製方程。實現於數百萬形上，足與工業所用者相競（初測）。
 
 ### AnTT
 
-- [Nearly all of Lean's Mathlib](antt/mathlib/README.md), as an AnTT library: over 230,000 theorems, translated and checked.
-- [An existing Lean proof of the Generalized Riemann Hypothesis](antt/mathlib/README.md), based on Levent Alpöge's proof with Claude, and translated into 1.4 GB of AnTT proof terms and checked. The same checker that verifies your Rattle programs scales to research mathematics. Note that this proof has not been peer-reviewed yet.
+- [Lean Mathlib 之幾乎全部](antt/mathlib/README.md)，以為 AnTT 之庫。定理逾二十三萬，既譯且檢。
+- [廣義黎曼猜想之一現成 Lean 證明](antt/mathlib/README.md)。本於 Levent Alpöge 與 Claude 之證，譯為 1.4 GB 之 AnTT 證明項而檢之。驗 Rattle 程式之同一檢查器，可及研究數學。此證尚未經同儕審閱。
 
-### The formal x86 processor model
+### x86 處理器之形式模型
 
-- [Linux boots on the model](x86-model/x86-examples/README.md), from reset to a shell on four processors. It can also boot a second Linux inside a virtual machine. The model is executable (in Lean) and complete enough to run a real kernel.
-- [Full user-space applications](x86-model/x86-examples/README.md), such as GCC, Python, Java with its JIT, nginx and Doom run. Even Lean runs on the model, where it checks a proof about the model while running on the model.
-- [A verified compiler for a small expression language in Lean](x86-model/x86-demo/README.md), the counterpart of the Rattle one, shows how to prove programs against the model.
+- [Linux 起於模型之上](x86-model/x86-examples/README.md)。自復位至四處理器上之命令殼。又能於虛擬機中再起一 Linux。模型可於 Lean 中執行，其備足行一真實內核。
+- [完整之使用者空間應用](x86-model/x86-examples/README.md)。GCC、Python、帶即時編譯之 Java、nginx、Doom，皆能運行。Lean 亦行於模型之上。其行於模型之時，檢一證，而該證所言即此模型。
+- [Lean 中小品表達式語言之已驗證編譯器](x86-model/x86-demo/README.md)。乃 Rattle 彼編譯器之對偶，示如何對模型而證程式。
 
-## Getting Started
+## 入門
 
-- To write Rattle programs, [build the compiler](rattle/README.md#building-from-source) and read [the guide](rattle/docs/GUIDE.md).
-- To learn AnTT, read [the primer](antt/docs/primer.md).
-- To work with an AI model, give it [the two skills](skills). They follow the Agent Skills format, so you can copy them into your tool's folder of skills.
-- To run binaries on the x86 processor model, follow [its build instructions](x86-model/README.md#building) and look at [the demo applications](x86-model/x86-examples/README.md).
+- 欲書 Rattle 程式，[自源建編譯器](rattle/README.md#building-from-source)，並讀 [指南](rattle/docs/GUIDE.md)。
+- 欲學 AnTT，讀 [入門](antt/docs/primer.md)。
+- 欲令人工智慧模型協作，授以 [此二技能](skills)。其式從 Agent Skills，可抄入所用工具之技能目錄。
+- 欲於 x86 處理器模型上運行二進位，從 [其建置說明](x86-model/README.md#building)，並觀 [演示應用](x86-model/x86-examples/README.md)。
 
-## Security considerations
+## 安全
 
-[The threat model](rattle/docs/THREAT_MODEL.md) enumerates the trusted base, and lists known holes. [AnTT's README](antt/README.md#trusted-base) describes the proof checker's trusted base.
+[威脅模型](rattle/docs/THREAT_MODEL.md) 列可信基，並記已知之闕。[AnTT 之 README](antt/README.md#trusted-base) 述證明檢查器之可信基。
 
-- AnTT and Rattle both have known holes, and there may be more. Please do not use either for production use cases.
-- Bootstrapping the Rattle toolchain depends on AnTT, which is currently unverified, which then uses the Rust toolchain. Theorems about Rattle's compiler do not strictly carry over to the `rattle` executable since it statically links AnTT and musl.
-- Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved. It makes assumptions about its environment, and nothing checks them at run time. For example, it assumes the processor and kernel have no bugs, no debugger is attached, and nobody (including the program itself) writes to its memory through `/proc`. See [the threat model summary](rattle/docs/THREAT_MODEL.md#the-machine) and the full lists of assumptions for [Linux](x86-model/x86-user/docs/CLAIM.md) and [the processor](x86-model/x86/docs/CLAIM.md).
-- A check does not defend against hostile build files or forged caches. Do not share AnTT's or Bazel's cache with people or jobs that you do not trust.
-- Rattle makes no guarantees for a program that's built without proofs.
-- The scripts under `tools` and `tests` folders are for trusted input only.
+- AnTT 與 Rattle 皆有已知之闕，或尚有未見者。二者皆勿用於生產。
+- Rattle 工具鏈之自舉，倚於 AnTT。AnTT 今未驗證，其下又用 Rust 工具鏈。關於 Rattle 編譯器之定理，不必嚴格及於 `rattle` 此可執行檔，蓋其靜態連結 AnTT 與 musl。
+- 諸證止於 x86 與 Linux 之模型。模型與實機之合，經測試，未經證明。模型於其環境有所假設，運行時無物檢之。例如假設處理器與內核無疵，無除錯器附著，且無人，含程式自身，經 `/proc` 寫其記憶體。見 [威脅模型摘要](rattle/docs/THREAT_MODEL.md#the-machine)，以及 [Linux](x86-model/x86-user/docs/CLAIM.md) 與 [處理器](x86-model/x86/docs/CLAIM.md) 假設之全表。
+- 一次檢查，不能禦敵意之建置檔，亦不能禦偽造之快取。AnTT 或 Bazel 之快取，勿與所不信之人或役所共享。
+- 凡建置而無證明者，Rattle 不為之保證。
+- `tools` 與 `tests` 下之腳本，僅供所信之輸入。
 
-## Open questions
+## 未決之問
 
-- **Effects**: Contracts can say which system calls a function makes and whether it may panic or fail to terminate, but each statement has its own mechanism. Can we unify these with an effect system in the surface language?
-- **Contract legibility**: How can we make contracts legible to human readers that aren't familiar with AnTT? And how can we design the "pit of success" for adopting formal methods?
-- **Proving abort-freedom with stack and heap overflows**: Rattle's semantics model stack and heap overflows but currently don't provide a mechanism to rule them out. How should resource bounds look in contracts and get passed to the optimizing backend?
-- **Proving liveness and constant time**: We can prove termination but can't show liveness or security properties around timing or side channels.
-- **Proving FFI**: Calls to C take their declared contract as an axiom, and no theorem covers the resulting executable. Is there a way we can easily compose theorems across languages?
-- **Rattle for kernel development**: Rattle is ideal for high assurance kernel development but needs a freestanding target, model of the hardware, and assembly stubs that don't conform to the calling convention.
-- **More targets**: How should library crates be proven across multiple target architectures and operating systems? We currently only support x86-64 Linux with no glibc.
-- **Scaling verification**: Rattle currently verifies a single userspace Linux process. How can it scale up to theorems for large distributed systems?
-- **Incremental adoption**: How can we make it easy to incrementally adopt Rattle within an existing Rust crate graph as well as from other language ecosystems, like JavaScript, the JVM, and .NET?
-- **Toolchain and package management**: Rattle currently assumes a monorepo-like setup driven by Bazel and doesn't provide any package registry.
+- **效應**。契約能言一函作何系統呼叫，亦能言其可否恐慌（panic），可否不終止。然各陳述自有機制。能以表面語言之效應系統統之乎。
+- **契約之可讀**。不諳 AnTT 之人，如何得讀契約。形式方法之成功之坑，又當如何鑿，使人墮之而自然成功。其一議見 [《議以文言文為可選表面》](WENYAN.md)。該文乃貢獻者之議，非本庫作者之言。
+- **證無因棧溢、堆溢而中止**。Rattle 之語義已模型棧溢與堆溢，今尚無機制以排除之。資源之上界，當於契約中作何形，又如何傳於最佳化後端。
+- **活性與常數時間**。終止可證。活性不可證。時序與側信道之安全性質，亦不可證。
+- **外部函式之證**。凡呼 C，以其所示之契約為公理。所得可執行檔，無定理覆之。跨語言而組合定理，有易行之道乎。
+- **以 Rattle 開發內核**。Rattle 宜於高保證之內核。然需無宿主之目標、硬體之模型，以及不合呼叫慣例之匯編樁。
+- **更多目標**。庫 crate 當如何跨多種目標架構與作業系統而證。今惟 x86-64 之 Linux，且不用 glibc。
+- **驗證之規模**。Rattle 今驗證單一使用者空間之 Linux 行程。如何上及大分散式系統之定理。
+- **次第採用**。既有之 Rust crate 圖，以及 JavaScript、JVM、.NET 諸生態，如何得以次第納入 Rattle。
+- **工具鏈與套件**。Rattle 今假設類單庫之 Bazel 佈置，不設套件註冊處。
 
-## Acknowledgments
+## 鳴謝
 
-Rattle builds on decades of work from the programming languages community. We owe the most to:
+Rattle 立於程式語言社群數十年之工作。所負於人者，最深如下。
 
-- **Rust**: Rattle's syntax, type system, MIR, and standard library all follow Rust's, and our borrow checker follows Polonius. Our design for pinning comes from withoutboats's articles, especially Pinned Places (withoutboats, 2024).
-- **RustBelt and its successors**: Our program logic builds on Iris (Jung et al., JFP 2018), RustBelt (Jung et al., POPL 2018), RustBelt Meets Relaxed Memory (Dang et al., POPL 2020), RustHornBelt (Matsushita et al., PLDI 2022), RefinedRust (Gäher et al., PLDI 2024) and its follow-up (Gäher et al., OOPSLA 2026), and Nola (Matsushita et al., PLDI 2025).
-- **Semantics**: MIR's semantics draw on MiniRust, Miri (Jung et al., POPL 2026), Interaction Trees (Xia et al., POPL 2020), Choice Trees (Chappe et al., POPL 2023), and VIP (Lepigre et al., POPL 2022).
-- **Termination and deadlock freedom**: We follow Deadlock-Free Channels and Locks (Leino et al., ESOP 2010), Modular Termination Verification (Jacobs et al., ECOOP 2015), and Ghost Signals (Reinhard et al., CAV 2021).
-- **Verified compilation**: Our backend's proofs follow the papers on CompCert (Leroy, CACM 2009) and Concurrent CompCert (Cuellar et al., Princeton TR 2020), along with Sequential Reasoning for Optimizing Compilers under Weak Memory Concurrency (Cho et al., PLDI 2022).
-- **Compilers and runtimes**: We take our approach to generics from Swift, many optimizations from LLVM, our compiler's data-oriented design from Zig, and our allocator's design from Mimalloc (Leijen et al., APLAS 2019).
-- **Type theory**: AnTT implements Cartesian cubical type theory (Angiuli et al., MSCS 2021) with higher inductive types (Cavallo et al., POPL 2019). It draws on cooltt, redtt, Agda, and András Kovács's cctt and smalltt, and its libraries follow Lean and Mathlib.
-- **Processor and memory modeling**: We implement a standard non-deterministic operational semantics that describe x86 processors. The instruction semantics are based on the Intel and AMD manuals, as well as on synthesis of observed experimental data, similar to Stratified Synthesis (Heule et al., PLDI 2016). We implement an x86-TSO memory model (Sewell et al., CACM 2010).
+- **Rust**。Rattle 之語法、型系統、MIR 與標準庫，皆從 Rust。借用檢查從 Polonius。釘住（pinning）之設計，來自 withoutboats 諸文，尤以 Pinned Places（withoutboats，2024）為要。
+- **RustBelt 及其後**。程式邏輯建於 Iris（Jung 等，JFP 2018）、RustBelt（Jung 等，POPL 2018）、RustBelt Meets Relaxed Memory（Dang 等，POPL 2020）、RustHornBelt（Matsushita 等，PLDI 2022）、RefinedRust（Gäher 等，PLDI 2024）及其續篇（Gäher 等，OOPSLA 2026）、Nola（Matsushita 等，PLDI 2025）。
+- **語義**。MIR 之語義取資於 MiniRust、Miri（Jung 等，POPL 2026）、Interaction Trees（Xia 等，POPL 2020）、Choice Trees（Chappe 等，POPL 2023）、VIP（Lepigre 等，POPL 2022）。
+- **終止與無死結**。從 Deadlock-Free Channels and Locks（Leino 等，ESOP 2010）、Modular Termination Verification（Jacobs 等，ECOOP 2015）、Ghost Signals（Reinhard 等，CAV 2021）。
+- **已驗證之編譯**。後端之證從 CompCert（Leroy，CACM 2009）、Concurrent CompCert（Cuellar 等，Princeton TR 2020）諸文，並 Sequential Reasoning for Optimizing Compilers under Weak Memory Concurrency（Cho 等，PLDI 2022）。
+- **編譯器與運行時**。泛型之途取自 Swift。諸多最佳化取自 LLVM。編譯器面向資料之設計取自 Zig。分配器之設計取自 Mimalloc（Leijen 等，APLAS 2019）。
+- **型論**。AnTT 實現笛卡爾立方型論（Angiuli 等，MSCS 2021），並高階歸納型（Cavallo 等，POPL 2019）。取資於 cooltt、redtt、Agda，以及 András Kovács 之 cctt 與 smalltt。其庫從 Lean 與 Mathlib。
+- **處理器與記憶體模型**。所實現者，乃一標準之非確定操作語義，以述 x86 處理器。指令語義本於 Intel 與 AMD 手冊，亦本於對觀察所得實驗數據之綜合，近於 Stratified Synthesis（Heule 等，PLDI 2016）。記憶體模型為 x86-TSO（Sewell 等，CACM 2010）。
 
-See [Rattle's related work](rattle/RELATED_WORK.md), [AnTT's sources](antt/docs/sources.md), and [the notices](NOTICE) for the full lists.
+全目見 [Rattle 相關工作](rattle/RELATED_WORK.md)、[AnTT 來源](antt/docs/sources.md) 與 [聲明](NOTICE)。
 
-## License
+## 授權
 
-Copyright 2026 Anthropic PBC
+著作權 2026 Anthropic PBC
 
-The code is under the [Apache License 2.0](LICENSE), except where a folder's `NOTICE` or license file says otherwise. [`NOTICE`](NOTICE) lists the notices for the work of others.
+程式碼依 [Apache 授權第二版](LICENSE)。若某目錄之 `NOTICE` 或授權檔另有所言，從其言。[`NOTICE`](NOTICE) 列他人工作之聲明。
