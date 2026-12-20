@@ -1,0 +1,38 @@
+// A greeting with a contract and a proof.
+//
+// `specs.greeting` is the list of bytes of "hello, world!\n". `greeting_len`
+// is proved to return its length; `main` prints the greeting.
+//
+// `main` is `#[unconfined]`, so it may do IO without a contract. The proof
+// obligation is on `greeting_len`, which is `#[total]`.
+
+#![targets("x86_64-linux")]
+
+ghost { from native.List use length };
+
+use std::io::{self, Write};
+use std::process::ExitCode;
+
+/// The length of the greeting, proved.
+#[total]
+pub fn greeting_len() -> usize
+    ensures { result ≡ length specs.greeting }
+{
+    14
+}
+
+#[unconfined]
+fn main() -> io::Result<ExitCode> {
+    assert!(greeting_len() == 14);
+    io::stdout().write_all("hello, world!\n".as_bytes())?;
+    Ok(ExitCode::SUCCESS)
+}
+// bench 1797765514
+// x 1
+// x 2
+// x 3
+// y 1797765545
+// z 1797765556
+// v 1
+// v 2
+// v 3

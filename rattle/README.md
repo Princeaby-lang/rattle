@@ -1,5 +1,7 @@
 # Rattle
 
+> 简体中文：[README.zh.md](README.zh.md)
+
 This folder contains the Rattle language: its compiler, program logic, standard library and examples. If you are new to Rattle, build the compiler below and then read [the guide](docs/GUIDE.md).
 
 ## How it works

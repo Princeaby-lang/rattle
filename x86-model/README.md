@@ -1,5 +1,7 @@
 # x86-model
 
+> 简体中文：[README.zh.md](README.zh.md)
+
 This project contains a formal model of x86 processors developed in both Lean and AnTT. The formal processor models are accompanied by a `UserMachine` model (that provides an idealized operating system interface for user-level processes), as well as a runner that executes binaries on the semantics, a set of example programs, and a small verified compiler. The runner and the compiler are only provided as Lean implementations, and the examples are scripts that use the runner.
 
 | Folder | Contents |
