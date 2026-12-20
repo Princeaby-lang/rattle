@@ -36,7 +36,7 @@ We leave out other codecs, such as Zopfli, Wuffs and the forks of zlib by Chromi
 
 A driver runs as `DRIVER TASK LEVEL [SIZE FILE]..`. It reads each file, times one call on it, and writes the output and the time. No process codes a file twice, since the branch predictor and the allocator would learn it, though it may code a file and a piece of it.
 
-- **Warm** processes time a batch of files of all sizes, about 60 MiB. They first code another batch's files under 12 MiB.
+- **Warm** processes time a batch of files of all sizes, about 60 MiB. They first code another batch's files under 12 MiB, or its shortest file if it has none.
 - **Fresh** processes time one file, so the call pays for touching its output's pages. Starting the process isn't timed.
 - Every codec but lean-zip writes to one buffer of 64 MiB that its driver allocates, in small pages.
 - All codecs run on a batch one after the other, on one core. This is repeated five times, with other batches and in another order.
