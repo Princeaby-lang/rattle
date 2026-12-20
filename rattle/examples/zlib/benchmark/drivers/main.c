@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 // The driver for a library in C. Its state and buffers are made once, outside the timing.
 #include "codec.h"

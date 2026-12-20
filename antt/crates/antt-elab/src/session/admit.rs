@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Entering a group's rows and auxiliary definitions, and what the scope checker asks of the session.
 

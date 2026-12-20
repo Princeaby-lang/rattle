@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! 'port' runs Agda and then writes modules, whose 'use' paths begin with the name that antt-project.json gives
 //! the library. This runs the built program, since the order of the two is `main`'s.

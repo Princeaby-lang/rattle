@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # make.sh ANTT: writes crates/antt-native/modules/Nat/Arith.core.antt from src/Lib.antt.
 # The text is checked beside copies of the extension's modules, which are bound to nothing, so no literal gets into the print.
@@ -13,4 +13,4 @@ for f in "$work"/src/Nat/*.antt; do echo "pub mod «$(basename "$f" .antt)»"; d
 # (left out: what antt derives for each data type, which it derives as it loads the text, and its confirmations of clauses, which nothing names)
 "$1" print --no-cache "$work/src/Nat/Arith.antt" | sed 's/"Copy\.Nat\./"Prim.Native.Nat./g' |
   awk -v RS= -v ORS='\n\n' '!/^"Prim\.Native\.Nat\.Arith\.[A-Z][a-z]*\.[A-Za-z]/ && !/^"[^ ]*\.@clauses"/' > "$work/core"
-{ printf -- '-- Copyright 2026 Anthropic PBC\n-- SPDX-License-Identifier: Apache-2.0\n\n'; cat "$work/core"; } > "$from/Nat/Arith.core.antt"
+{ printf -- '-- Copyright 2026 Anthropic PBC\n-- SPDX-License-Identifier: LicenseRef-MITNC-1.0\n\n'; cat "$work/core"; } > "$from/Nat/Arith.core.antt"

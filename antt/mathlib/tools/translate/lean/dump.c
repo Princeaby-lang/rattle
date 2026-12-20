@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 // The part of the dump that must be fast: it numbers names, writes terms, and puts the declarations in order.
 // Dump.lean calls the d_ functions. It reads Lean's objects by their layout in Lean 4.35. The format of the output is in src/env.rs.

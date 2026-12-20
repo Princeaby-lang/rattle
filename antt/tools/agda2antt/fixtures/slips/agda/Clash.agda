@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Clauses that match mk or hold, whose hidden field Agda names the variable for after the
 -- field's binder (item), where the constructor item is in scope: the variable must not be

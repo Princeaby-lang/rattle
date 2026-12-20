@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt fmt` (spec §7.5): one canonical layout, no options, lines of at most [`WIDTH`] columns where a break can help. It runs on the CST, after layout
 //! and parsing and before scope checking, so it formats files that do not type-check. Parentheses are never added; of a file, the tokens that [`brackets`] names are removed, `a ∷ b ∷ []` is written as a list ([`lists`]), and its `use` lines get one form ([`uses`]).

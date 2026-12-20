@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Miri over the unsafe code of the proved kernel: the tests of antt-proved-store and small sessions of this crate, under both
 # aliasing models. A tree holds an address as a number, so provenance is not strict. crates/antt-appendvec/miri.sh says where to run it.

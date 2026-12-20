@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An `elim` expression takes the variables of its context as they stand: nothing that is in scope where it stands is solved or taken apart.
 //! So a case's pattern cannot match a field that the scrutinee's indices tie to such a variable, and an index equation that only such a

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The locals in scope, innermost last (one vector), with an index
 //! from each bound name to its innermost slot: resolving a name — above all one that is NOT a

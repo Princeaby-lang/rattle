@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Types as statements. What a type says does not depend on the case, so the table lasts for the search.
 //! A type is read when it is first asked what it says.

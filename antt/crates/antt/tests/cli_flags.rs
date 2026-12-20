@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Where a flag may stand and which command takes it, through the built binary. The flags' own
 //! effects are tested elsewhere; this pins the reading of the command line.

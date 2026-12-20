@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The cache is right only if every look at another declaration is recorded. `crates/antt-elab/clippy.toml` lists the functions and fields
 //! that look and record nothing, so that each use has to say why it may. This test holds the lists complete

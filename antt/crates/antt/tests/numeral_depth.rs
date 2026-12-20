@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A numeral makes a term 65,536 constructors deep from five characters, so no probed descent
 //! has gone down that far before the elaborator's own walks over the finished term meet it

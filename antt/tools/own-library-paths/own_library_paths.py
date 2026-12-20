@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """Writes the paths of the 'use' and 'from' lines of antt's texts whole, so that each begins with a library's name.
 

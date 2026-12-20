@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The types at the places of a print, and the colors of its names. The types are those that the elaborator recorded while it checked the
 //! groups that were printed: each record says which node or name of the tree it is about ([`About`]), the printer says the same of

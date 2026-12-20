@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: the check that every written clause holds (docs/elaborator/s6-what-the-kernel-is-asked.md) does not compare all the cases of the function
 //! once for each recursive call, which is the square of the number of clauses. Each text stands for the accepted fixture of clauses that its test names.

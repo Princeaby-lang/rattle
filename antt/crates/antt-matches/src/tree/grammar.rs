@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a left-hand side may be (4.1), as far as it is not held already by the types of
 //! [`crate::text`] or by [`crate::state::State::initial`], which makes the refusal `Why::Arity`.

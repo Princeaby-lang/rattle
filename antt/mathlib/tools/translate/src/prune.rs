@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! After all is translated: drops the codes that a declaration takes and doesn't use, from its signature and from all its uses,
 //! and puts an auxiliary proof in the place of its one call.

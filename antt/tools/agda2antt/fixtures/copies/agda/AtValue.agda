@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A module applied at a record-constructor value, with a type that projects from it: Agda shows
 -- the copy's types with the projection computed.

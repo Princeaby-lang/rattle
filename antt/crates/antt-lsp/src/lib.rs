@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt lsp`: the Language Server Protocol over stdio (`docs/tooling.md`). This crate is the
 //! protocol side only — message framing, the request loop, the open-document store, position

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A module's content hash is of what its readers can see of it, and of nothing else ([`crate::artifact::content_hash`]).
 

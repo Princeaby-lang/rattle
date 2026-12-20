@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The operators that a text's header brings, with their fixities, for `antt fmt`. They are read off the texts of the modules that the header names. Nothing is checked.
 

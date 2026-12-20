@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Shortens a translated proof before it is printed. Where the proof calls one theorem at least three times at the same types and instances,
 //! the calls go through one λ over the arguments that follow, up to the last implicit one. The printer can then bind the λ once.

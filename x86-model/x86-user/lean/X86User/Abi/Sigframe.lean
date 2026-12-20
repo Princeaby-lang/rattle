@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 module
 
 /-! Offsets in the frame of a handler (`rt_sigframe`). -/

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Terms compared: node by node, up to the names of binders, and by the order toward which `simp` permutes.
 //! Proofs are written for what that order leaves, so it goes by sizes, places and texts alone: no address, hash or order of loading enters it.

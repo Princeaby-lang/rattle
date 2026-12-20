@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! THE LISTER: what the kernel says of the session and of each item it holds. NO READER OF A FILE
 //! CAN CHECK MOST OF WHAT THIS MODULE GIVES (`docs/export-format.md`, "What is believed and what is

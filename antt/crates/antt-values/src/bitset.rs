@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A set of small numbers: places of a telescope, level parameters, variables. The first 64 lie in a word, the others on the heap.
 

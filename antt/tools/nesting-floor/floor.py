@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """Checks that a build of antt still admits a deep nest of recursive calls: a floor under how deep a text may nest.
 

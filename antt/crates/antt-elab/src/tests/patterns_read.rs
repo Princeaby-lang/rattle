@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A refused declaration is told how its patterns read a bare name that may have been meant otherwise ([`crate::scope::Admit::patterns_read`]):
 //! a variable that hides an item, and a constructor where a refusal stands at it.

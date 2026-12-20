@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a module's report says of its checked artifact in the cache directory
 //! ([`crate::session::ModuleReport::checked_file`]).

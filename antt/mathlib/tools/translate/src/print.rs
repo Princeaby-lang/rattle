@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The last step: writes out.rs's slots as AnTT text, and each as a line of JSON for the drafts.
 //! In a large term, a part that would print several times is bound by a let where that saves text, right under the binder of its innermost variable.

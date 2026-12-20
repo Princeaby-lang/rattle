@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The drivers: functions by clauses, blocks, the local `elim`, and a clause's leaf (matches 9.7, 12, 16; s4 §4.10).
 

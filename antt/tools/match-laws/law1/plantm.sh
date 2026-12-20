@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # plantm.sh LABEL BIN N [VAR=VAL ...]: mutants of pairs that convert under LABEL (after score.sh LABEL): how many does the comparer see?
 set -u

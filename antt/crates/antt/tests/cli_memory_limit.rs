@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `--memory-limit SIZE` through the built binary: a
 //! declaration or core item whose values outgrow SIZE is refused in words that name the flag; SIZE

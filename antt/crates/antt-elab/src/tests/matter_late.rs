@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The comparisons that had to wait for a metavariable and have failed since (`Elab::horizon`), each on a real text: what a Rust caller gets, field by field. A boundary's comparison that its maker
 //! described has the finding that it has where it fails at once, with `waited` filled; the others have a finding of their own over the pair as the solver recorded it.

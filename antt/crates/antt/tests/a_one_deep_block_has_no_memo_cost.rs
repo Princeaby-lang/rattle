@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: `rw` at a nest of calls of two `mutual` functions, each of which has fired a clause. The block's calls go one constructor down, so it is one eliminator.
 //! Compiled through a memo, a stuck call holds its argument twice, and the cost doubles with each level of the nest.

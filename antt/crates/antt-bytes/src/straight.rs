@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The items of a checked file ([`crate::items`]) as parts of the wire ([`crate::wire`]), byte to byte.
 

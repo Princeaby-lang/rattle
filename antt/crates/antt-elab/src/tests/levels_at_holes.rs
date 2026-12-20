@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A level that only a hole's filling can decide waits for that hole, as a blank does (spec §5.7, "A blank that hangs on a hole").
 

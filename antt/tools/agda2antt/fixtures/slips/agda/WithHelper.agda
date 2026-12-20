@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Recursive functions that match on a computed value by 'with': Agda lifts the with-function to
 -- the top level over the clause's variables (those the scrutinee needs first, then the

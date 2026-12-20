@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What an error says, as data: a list of typed parts, which whoever shows the
 //! error spells in its own syntax. [`antt_syntax`] is antt's. A part is English words, a term, a term of which only the beginning is shown, a place

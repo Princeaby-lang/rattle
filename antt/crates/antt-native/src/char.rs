@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `char`: Unicode scalar values, by Rust's `char`. It binds `Char` of its module [`MODULE`], a
 //! checked data type `char : (n : ℕ) → IsScalar n → Char`, whose closed constructor terms are then literals. It

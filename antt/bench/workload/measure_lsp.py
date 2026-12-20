@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """Measure the language server analyzing many documents in one session — the one long-lived,
 many-file process, where a pool of threads made once serves every analysis (docs/parallelism.md,

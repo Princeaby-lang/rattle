@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Small texts, a rule or a corner each, in `tests/small_texts/`. A file holds several projects: a line `=== PATH` begins a file of one. The comment above a declaration
 //! says what `antt report --allow-holes` answers: its status, and of a refusal the kind and perhaps the code. A declaration with no comment is admitted.

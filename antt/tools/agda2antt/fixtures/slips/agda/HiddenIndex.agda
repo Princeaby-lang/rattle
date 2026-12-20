@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A data type whose first INDEX is hidden: 'data Same : ∀ {n} → Shape n → Shape n → Set'.
 -- antt's data types have hidden parameters and no hidden indices ('NotYetSupported: an index of

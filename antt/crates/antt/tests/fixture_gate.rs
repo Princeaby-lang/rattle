@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The fixture gate (`fixtures/README.md` at the antt root): every `.core.antt` file under
 //! `fixtures/accept/` must check and every one under `fixtures/reject/` must be rejected with

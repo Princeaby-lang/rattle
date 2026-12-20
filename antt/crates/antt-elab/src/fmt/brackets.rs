@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The tokens that a text does not need (spec §7.5): parentheses round a λ, a `let`, an `unfold` or a `do` block that ends its term, round a whole term, a list or one word, and doubled ones; and
 //! what [`super::binders`] finds.

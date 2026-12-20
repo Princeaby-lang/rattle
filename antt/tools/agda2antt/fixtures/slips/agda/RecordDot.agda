@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A variable of a record type that a LATER match in the same clause refines. Agda stores it as
 -- the record's constructor pattern, a bound variable and a dot: 'ctx {o = (g , .z)} (step {.g} d)'.

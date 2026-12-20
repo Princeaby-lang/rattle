@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The tree's tests, on the model: each rule by its own function, and then whole functions. Where a
 //! test has the shape of one of the specification's run texts, it cites that text by the name that the

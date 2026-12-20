@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Copies of the field of a record WITHOUT parameters, out of inner modules still to be applied: the
 -- call in what Agda elaborates a copy's name to has no argument left out. In Lab the neighbor is

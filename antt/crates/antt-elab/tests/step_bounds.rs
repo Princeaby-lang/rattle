@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Step bounds: programs whose kernel check must stay CHEAP, not merely succeed
 //! (`fixtures/README.md`: a fixture pins expected behavior; here the expected behavior is a

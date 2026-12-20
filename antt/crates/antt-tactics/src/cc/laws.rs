@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The laws of constructors: each is injective in the fields whose types name no earlier one, and two are apart.
 //! Equal record values have equal fields. A use of a law is an equation, whose proof is read when the goal's proof takes it.

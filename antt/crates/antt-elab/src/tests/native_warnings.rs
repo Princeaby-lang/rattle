@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a session warns of in a native extension, in words and as data ([`native_warning_text`], [`native_warnings_json`];
 //! docs/native-extensions.md, "The warning"). The warnings are written out here. That the walk makes them is held by

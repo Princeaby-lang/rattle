@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A checker with no elaborator (docs/core-checker.md). The proved kernel, the new one or each in turn checks, from nothing, the items of core texts (`.core.antt`) and of the whole checked files in folders
 //! and `ar` archives (`.a`). An input must follow those that it uses.

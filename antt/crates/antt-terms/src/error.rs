@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Kernel errors. The *kind* is an enum and is what fixtures pin (`fixtures/README.md`); what an
 //! error says is prose for people and is never matched on.

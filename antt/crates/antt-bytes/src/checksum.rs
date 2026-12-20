@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! XXH64, the checksum that guards a cached file's BYTES against damage (a flipped bit, an edit by hand). It is Yann Collet's xxHash, the 64-bit variant with seed 0, as its specification gives it
 //! (<https://github.com/Cyan4973/xxHash/blob/dev/doc/xxhash_spec.md>). It is no cryptographic hash: whoever wants two files

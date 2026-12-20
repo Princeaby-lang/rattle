@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `Internal`: a check of antt's own has failed. antt is at fault, or Rust code that it ran (a tactic, a native extension), and not the text. So far: what the session finds
 //! where it compiles a `mutual` block of functions, and where what antt itself derives or generates for a declaration is refused by the kernel or stops on an internal check; what

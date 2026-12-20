@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The session (spec §1.2): drives one surface file through the phases in declaration order —
 //! lexing, layout, parsing, then scope checking group by group with each group's names entering

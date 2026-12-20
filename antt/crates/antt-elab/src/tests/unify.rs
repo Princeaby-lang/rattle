@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Unification seen through texts (spec §5). The rules one by one are in antt's `tests/unifier_rules.rs`.
 

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A 'with' whose branch matches 'refl' and so DETERMINES a variable of the parent's clause, or
 -- matches a constructor on one. The with-function has that variable, and every variable whose

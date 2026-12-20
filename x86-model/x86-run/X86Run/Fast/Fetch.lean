@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import X86.Chip.Claim
 import X86.Proofs.Bare
 import X86.Proofs.Monad

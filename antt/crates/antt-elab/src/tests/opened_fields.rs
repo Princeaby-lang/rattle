@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A record that opens a field `m`, a parent: where `c`'s record has no field `x`, `c.x` means `c.m.x`, and so on down
 //! ([`crate::elab::Elab::record_sig`] for what is asked where the record is declared).

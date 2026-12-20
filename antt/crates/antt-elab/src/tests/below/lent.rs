@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A RUN UNDER `--allow-holes` MAY INSTALL A RECORD THAT A RUN WITHOUT THE FLAG MADE: from the module's own pack, or from its pack in a directory below, which is read
 //! and never written. The record is held to its reads like any other. What no hole has touched is recorded for runs of both kinds. Each run here is held to a run under the same option with no cache, row by row.

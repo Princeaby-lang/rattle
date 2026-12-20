@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a host gives antt only to have it back. Its own name for a refusal of its own comes back on the report's error ([`Refusal::with`]). And the modules
 //! that its import lines name are listed among those that the reading of names led to ([`crate::session::ModuleReport::walked`]). Beside these: what it is told of the modules that a

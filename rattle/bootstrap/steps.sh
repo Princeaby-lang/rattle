@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # The steps of ../bootstrap.sh. A crate is named by its Bazel label, without the leading slashes.
 #

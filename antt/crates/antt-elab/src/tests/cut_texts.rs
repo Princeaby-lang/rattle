@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A text that is cut at the display's cap is printed in full, operators prefix, only in the LEAF in which it is cut. The leaves before it are shown whole,
 //! and read as they would in the whole text (`antt_text::show`, `Leaves`).

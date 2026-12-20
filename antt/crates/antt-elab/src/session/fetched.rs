@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the thread that chooses is about to read, read ahead of it by jobs of the pool. A fetched value is what that thread would have read itself, held to the same sums;
 //! what has not been fetched it reads as ever. What a job works out from other modules' files ([`Held`]) counts only if their files in this run have the same content hashes. So a fetched value lets nothing through that its turn would find wrong. But a visit that would have run out of stack may go on, and a file that another run has written since is not looked at again.

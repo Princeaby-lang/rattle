@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! tr seal DUMP OUT BASE: casts where a signature or an open body needs a sealed definition to unfold, as a file for TR_SEAL.
 //! The first round (TR_WRAPS) declares D.wrap and D.unwrap for each sealed type D. A later round puts them in, and D.cast_H where they do not serve:

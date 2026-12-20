@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a host builds stands at tickets ([`NameTable::place`]): places that antt gives out for the host's own handles, stores
 //! and hands back, and never reads.

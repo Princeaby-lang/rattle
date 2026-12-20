@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """Takes files from the model of x86, and only those that a lock has the sums of."""
 

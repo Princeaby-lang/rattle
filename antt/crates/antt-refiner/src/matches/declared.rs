@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Declarations: what may be read of them (matches 2.8, 19.5), and their telescopes at values (matches 19.4).
 

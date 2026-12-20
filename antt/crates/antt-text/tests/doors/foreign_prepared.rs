@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A prepared item belongs to the session that prepared it: its terms are indices into THAT
 //! session's arena, so every door that takes one refuses another session's item, in release

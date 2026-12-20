@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Terms deeper than the stack, made with no recursion as deep as they are. A stuck elimination of a stuck
 //! elimination is one flat value: evaluation adds a frame to it without stack, and read-back folds the

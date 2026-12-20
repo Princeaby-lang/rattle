@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a session carries for its read-back serves what is shown alone. So a table that lies gets nothing false admitted.
 //! (An ill-typed call can stop the evaluator, which ends that declaration as an internal error, and no other.)

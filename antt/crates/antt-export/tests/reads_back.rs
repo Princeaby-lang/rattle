@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The file of every accept fixture's session, taken to pieces by a reader written from
 //! `docs/export-format.md` (`common/reader.rs`), which shares no code with the writer.

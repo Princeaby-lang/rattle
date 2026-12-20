@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Where a use of imported syntax ends (`crate::plugin::Plugin::extent`), and what is a comment of
 //! antt's, with two guests that are not the toy of `super::plugin`.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Rewrites the files that repeat the model's table, for the calls that Calls.antt allows.
 # Proofs check all that it writes, so it isn't trusted. Run bootstrap/mounts/generate.sh first.

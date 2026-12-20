@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A cached declaration is used again only while all that its check read still holds. In each text
 //! one match is admitted only because the record `⊤` has no fields: the index equation `g x = g y`

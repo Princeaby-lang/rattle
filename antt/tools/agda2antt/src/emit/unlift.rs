@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Plans for the printers of a function's clauses (decl.rs, term.rs). plan_infinitary switches off
 //! the case-tree rewrite and the padding for a function that recurses through a function-valued

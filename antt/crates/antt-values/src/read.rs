@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Values back to terms, with calls left folded: the read-back, which under a renaming is also the inversion of a blank's
 //! environment. Closures are read by substitution into their texts, and text that does not move is used again.

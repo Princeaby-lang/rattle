@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # sieve.py WORK LABEL OUTDIR : more questions about the failures that sort.py excused in the set old under WORK.
 # WHY: the sorter's X14 label goes by the KIND OF σ ALONE, so a fault at such a σ is hidden from the score. This asks what 1.4 does not excuse.

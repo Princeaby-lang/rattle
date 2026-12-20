@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # fresh.sh ANTT WORK DIR… : what a check leaves in the cache does not turn on what was kept from group to group. ANTT is built with
 # tools/cfg/second-reading.toml. Each DIR is checked twice, the second time under the flip `fresh`; the files must be equal byte for byte.

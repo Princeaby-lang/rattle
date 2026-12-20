@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An S-expression rendering of the CST without spans or trivia: what the formatter's
 //! parse-stability test compares, and a readable dump for debugging the parser. For tests alone: it

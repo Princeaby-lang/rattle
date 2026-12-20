@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # seal.sh TR DUMP BASE DIR [BELOW]: finds the casts that Lean's types and bodies need where definitions are shut, and writes DIR/list, the value for TR_SEAL.
 # Each round of 'tr seal' starts from what the round before found. The rounds go on until one changes nothing; for the library, twice (see below).

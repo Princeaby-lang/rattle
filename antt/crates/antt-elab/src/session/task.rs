@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A module's task: what is done for one module, in order, and what it waits for. The checking loop ([`super::elaborate_graph`]) resumes a task when that has come, and
 //! does the steps that need the import graph or the cache. The rest runs on the pool. A task that waits holds no thread.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The rule by which a module's cached file is kept after an edit below it (docs/packaging.md, "Loading", "Judged apart"),
 //! one part at a time. A case here makes one recorded read stale and nothing else, and says which.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! One step at a hole: the term in it replaces the hole, applied to holes if need be; an empty hole gets the form that its type asks for.
 

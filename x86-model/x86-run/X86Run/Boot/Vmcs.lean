@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import X86.Chip.VmxValid
 
 /-! Intel does not document how a VMCS is stored. Here each field has a word of its own. -/

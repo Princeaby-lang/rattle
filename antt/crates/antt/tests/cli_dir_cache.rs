@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt check DIR` over a library twice against one artifact cache (docs/packaging.md §4.3a):
 //! the first run elaborates every module and writes its artifact, the second LOADS every module

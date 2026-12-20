@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a clause that names its recursive call twice, once as a function. That function is a closure `λ x. h x`, made anew at each run of the
 //! clause. Conversion must find the pair again in its record, which names both sides and their type by their nodes; else the cost doubles with each entry.

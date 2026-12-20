@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Display tidying (docs/elaborator/s7-report-and-formatter.md §7.2 "As built", which has the
 //! rule table). A value SHOWN — in a goal, in a message — is read back with definitions folded,

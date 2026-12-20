@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `rw` and `rw⁻¹` (s4 §4.13): each equation of the list in turn carries the goal, or the type of a term, along a line of types.
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Strategy, limits and bookkeeping. The proof assumes nothing of what these functions answer, so they are any safe Rust.
 //! They make, keep and hand back no tree, and what one answers depends on its arguments alone, unless it takes `&mut Advice`.

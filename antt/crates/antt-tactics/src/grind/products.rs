@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Products. To the arithmetic a product of unknowns is one more unknown; here it is multiplied out, to a sum of *monomials*
 //! whose factors are sorted by their numbers as terms.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # gensw.py OUT PERFILE WHAT : families for LAW 2 (substitution for the variables bound outside a declaration), as texts for antt.
 #   WHAT = old   the first grid of 28,030 families (gens.py's, the same numbering at seed 1), module blocks only

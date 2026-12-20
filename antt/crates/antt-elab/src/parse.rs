@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The parser (spec §2.3, grammar in Appendix A): hand-written recursive descent over the
 //! laid-out token stream. It knows every keyword-headed form, all bracketing and binding

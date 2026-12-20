@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A place in the form that refusals and notes show: a row of `way`, the steps from the goal down to the place, and `through`, the
 //! definitions of the text that were opened on the way. `antt-elab` words it (`told/tactics/rewriting.rs`) by the names of these forms.

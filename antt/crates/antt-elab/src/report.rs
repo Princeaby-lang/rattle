@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The report's data (docs/elaborator/s7-report-and-formatter.md §7.1–§7.2): what one run of
 //! the checker says about each declaration — the goals its holes left, the obligations its

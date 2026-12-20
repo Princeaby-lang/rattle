@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Determinedness of implicit arguments at the declaration (spec §4.11; `elab::determined`): a
 //! signature may have an implicit binder that no later explicit argument's type nor the result type

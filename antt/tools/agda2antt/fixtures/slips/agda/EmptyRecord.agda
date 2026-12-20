@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A declared record with NO fields: a declaration like any other for antt (its element is
 -- 'record {  }', its pattern binds and splits nothing, and it has η)

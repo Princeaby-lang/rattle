@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Products follow the order of their factors: `y * a ≤ y * b` is added from `a ≤ b`, where the values break it.
 

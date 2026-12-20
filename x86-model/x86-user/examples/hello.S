@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Prints a greeting. Exits with 0, or with 1 if a write takes nothing.
         .include "elf.inc"
 start:  lea rsi, [rip + text]

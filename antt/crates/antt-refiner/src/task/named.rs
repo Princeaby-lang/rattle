@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The large term of a call in a clause becomes a definition, so that the check of the clause compares arguments (s4 §4.13).
 

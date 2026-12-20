@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a run took on trust, told by module ([`on_trust_of`]), held to the kernel's own list over each way in: a module's
 //! checked file and a group's record here; a record that is declined after its items came in (`tests::faults`), a part (`tests::carried`)

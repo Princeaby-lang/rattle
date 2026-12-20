@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The reader of the binary item form answers a malformed body with an error in words, never with a
 //! panic (`crates/antt-text/src/binary.rs`). A system's run holds a cofibration and a term for each

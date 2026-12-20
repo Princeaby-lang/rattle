@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """A test of which proofs a build would run. It reads the action graph, and builds nothing."""
 

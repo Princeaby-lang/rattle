@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Checks that each step refuses a file that is cut short, of another kind, mixed from two builds or
 # damaged where the step reads it. Damage that a step skips, as unreached, leaves its result the same.

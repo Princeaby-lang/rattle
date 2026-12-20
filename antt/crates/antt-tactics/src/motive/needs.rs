@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Which parts of a goal a search can pass by. A value that converts with the term has every variable of the term's normal form, and computing brings in
 //! no variable that a value does not name, but for a path's ends and what a subtype prescribes, which come from types. So a part that lacks one of the

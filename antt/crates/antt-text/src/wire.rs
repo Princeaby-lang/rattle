@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A value as bytes, for a later run of the same build. So this is no format: it
 //! changes with the types, and whoever stores it does so under the build's id.

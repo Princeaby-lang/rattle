@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The terms of a data declaration's signature are read and copied when the declaration is
 //! prepared, before any task counts anything. A Rust caller, like the reader of a cache artifact,

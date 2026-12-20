@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Λ, the telescope of a clause's statement (13.2), held as a [`State`] from which nothing leaves (13.4).
 //!

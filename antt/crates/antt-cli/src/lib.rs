@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt` — check a file of definitions, in the surface language (`.antt`, `antt-elab`) or the
 //! textual core format (`.core.antt`, `antt-text`; the extension alone decides), optionally

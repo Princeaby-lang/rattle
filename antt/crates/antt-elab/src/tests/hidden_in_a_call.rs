@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `rw` finds no occurrence of an endpoint that the goal holds only in the clauses of a call which is stuck. The refusal names the definition
 //! to put into the list, and with it there the rewrite goes through.

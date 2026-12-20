@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The refusals of a module that stands as judged. Its line in the record (`crate::judged`) says them, in place of the `skipped` line of its file's head, and so
 //! they hold under the line's deep mark: the build, the limits, and the texts of all that the module reaches.

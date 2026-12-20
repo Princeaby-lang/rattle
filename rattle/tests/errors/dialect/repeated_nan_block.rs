@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Each use of a `const` block whose value isn't `Copy` runs it, with the processor's NaNs. Only a call
 //! that gives a number is computed once.

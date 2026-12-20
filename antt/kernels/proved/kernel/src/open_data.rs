@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An open declaration has no constants, so its sorts and path constructors stay DATA1 and PCON1: their boundary and congruence.
 use crate::prelude::*;

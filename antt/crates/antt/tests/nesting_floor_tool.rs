@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `tools/nesting-floor/floor.py` on the build under test: the floor under how deep a text may nest, asked before a
 //! landing. The comment at the top of the tool says what the number is, and that each profile tells of itself.

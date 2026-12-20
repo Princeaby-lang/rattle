@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Winding numbers of long loops on the circle, through the surface library: int_loop (±N) is an
 # N-deep composite at S¹, helix of it N V types in a formal composite of types, and winding coerces

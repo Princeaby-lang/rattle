@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Names that stand in no text: what a front end generates as it translates,
 //! through the public API as a front end uses it, and the tests' rig for records (`Entry::open_recording`).

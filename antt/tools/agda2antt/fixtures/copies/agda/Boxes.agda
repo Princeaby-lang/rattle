@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Records for InnerOpen: a box, and a record over the two parameters that InnerOpen's module
 -- Packed has before its record argument.

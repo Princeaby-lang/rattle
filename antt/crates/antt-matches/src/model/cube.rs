@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Dimensions and faces of the model (section 14's Notation; 2.4's judgment on two dimensions; 2.6a).
 //!

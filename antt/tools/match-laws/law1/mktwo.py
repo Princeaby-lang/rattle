@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """mktwo.py ROOT LABEL [SET ...]: THE VERDICT HALF, SORTED. For each group at two verdicts under LABEL, and each refused member r beside the first admitted member a, it appends to the sister set
 SET.conv.LABEL (which mkconv.py has just written; one run of antt then serves both halves):

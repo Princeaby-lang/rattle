@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! antt's own tactics use nothing of `antt-elab` that a plug-in's tactic could not use. This test target is a
 //! crate of its own, and it compiles the very files of `src/elab/forms/`: so rustc holds that they name only public items.

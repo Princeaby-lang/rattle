@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # train.sh COMPILER SHARED EDITED LINES: has a counting compiler build the library and the tests' programs,
 # and then write those lines of a profile, calls or functions, to SHARED/out.txt.

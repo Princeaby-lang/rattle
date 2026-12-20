@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! All that a group learns of other declarations, and its door to the kernel. Each look lists its own read for the cache, unless
 //! it says "no read". What a verdict, a term, or a reason to decline hangs on comes through here and nowhere else.

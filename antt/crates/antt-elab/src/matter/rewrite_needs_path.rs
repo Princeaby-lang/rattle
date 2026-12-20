@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `RewriteNeedsPath`: a tactic's list, or a `ruleset`'s, holds what it cannot hold, or what only such a list can hold stands somewhere else.
 

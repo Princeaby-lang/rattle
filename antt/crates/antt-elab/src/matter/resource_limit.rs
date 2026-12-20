@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `ResourceLimit`: a limit was met, and antt could not tell whether the text is right. So far: a refusal after a try that a limit cut short; what the session finds where it takes in what a lower step of the build wrote of a module, and on a first reading of a file; the reader's and the operator parser's limit, the stack; the formatter's own; and two fixed counts.
 //!

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The walk that holds a term to the grammar of raw terms (`docs/kernel/raw-terms.md`): bound variables of the right class, items that
 //! exist, levels in scope. It types nothing.

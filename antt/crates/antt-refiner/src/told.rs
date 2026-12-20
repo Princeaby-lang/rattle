@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a group tells: the terms that findings show, goals, hovers, notes, and what is left open. Nothing is read back before the group
 //! ends.

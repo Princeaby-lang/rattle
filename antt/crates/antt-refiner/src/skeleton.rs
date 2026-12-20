@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Skeletons: which leading places of a declared type are implicit (s4 §4.11). A handle names the places from one on; 0 if none of them
 //! is implicit.

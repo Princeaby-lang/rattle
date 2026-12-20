@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # cmp2.py OUT LABEL_A LABEL_B : what moves in LAW 2's score between two ways of running antt over one set (sort.py has run for both).
 # By family: the base's verdict; the sorts of its failures, verdict and term; AND how many instances were admitted, void, asked and not asked: a question that is lost is a move, not a cure.

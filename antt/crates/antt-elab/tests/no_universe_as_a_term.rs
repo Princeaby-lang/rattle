@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What is in no universe, written where something else is wanted: a pretype (one of each former, and a function
 //! from, into and over one) and the sorts `𝕀`, `𝔽`, `[φ]`, each in every position of `POSITIONS`. None is a term, so

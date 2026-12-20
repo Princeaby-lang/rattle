@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A de Bruijn index is a `u32`, and `Ix`'s field is public, so a Rust caller can write the largest
 //! one. If a sum that passes it wrapped, `shift(Var(u32::MAX), 0, 1)` would be

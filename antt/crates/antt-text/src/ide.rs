@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The core text format as a language-server front end (`antt_ide::FrontEnd`; `docs/tooling.md`).
 //! What it knows: every token the lexer sees, classified by how the scopes resolved the

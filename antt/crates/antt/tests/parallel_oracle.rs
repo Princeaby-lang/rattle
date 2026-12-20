@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The parallel checker's determinism oracle (`docs/parallelism.md`, stage two): a file loaded
 //! with its checking phase on ONE thread in file order, on several threads taking the lowest

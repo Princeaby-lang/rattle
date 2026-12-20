@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The elaborating session end to end (spec §4 through the kernel's front door): surface source
 //! in, per-declaration verdicts and kernel normal forms out. Every test runs on the kernel's

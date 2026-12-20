@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Whether each written clause holds by `refl` of the compiled function (section 13; 20.7): **two checks of antt's own
 //! work, and no rule of the language.**

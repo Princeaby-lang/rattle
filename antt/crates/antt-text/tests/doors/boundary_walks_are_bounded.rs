@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A path constructor's boundary terms are read by recursion when the declaration is prepared,
 //! before any task has counted or probed them: by the boundary grammar's check, then by the

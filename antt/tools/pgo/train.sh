@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # train.sh PROGRAM LLVM_PROFDATA PROFILE [CORE]: has PROGRAM, an antt built with counters, check antt's own libraries, and writes the counts to PROFILE.
 # CORE, an antt-core built with counters, checks the checked files again.

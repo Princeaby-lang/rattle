@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a comparison that unfolded two calls for want of a solution begins again once one is found.
 //! `g`'s first field decides the blank, and its second is as long as the test makes it.

@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # shellcheck shell=bash
 # For scripts that run cargo: source this in antt's folder, call own_workspace first and leave_own_workspace at exit.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A tree in a few bytes for each node. All that is proved of `unpack` is that it makes the same tree each time, in any heap.
 use crate::prelude::*;

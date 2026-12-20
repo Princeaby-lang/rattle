@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Translates inductive types with their constructors and recursors, as decl.rs does for other constants. A type becomes a record or a
 //! data type, and gets a code: a map into V⁰, the iterative sets, with a proof inj that it is injective, built from the lemmas of

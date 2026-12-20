@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Why a value is no solution: each offense is rigid, or can be pruned, or may yet go away (s5 §5.3, condition 3).
 

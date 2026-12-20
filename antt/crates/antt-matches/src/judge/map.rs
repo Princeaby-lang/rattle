@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A refusal carried from one family of types to another, for whoever words it (18.2). Nothing is decided here, and no yes is carried.
 

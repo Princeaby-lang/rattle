@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `IndexEquationNotSolved`: a match at an indexed family leaves an equation between indices that no step takes. (So far: what the compiler of matches finds; the matches specification, 18.3.)
 

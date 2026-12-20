@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Casts along the steps that antt does not take by itself. A conversion of Lean's is replayed: what is soft is left to antt, a hard step
 //! is a lemma of base, and a congruence is a line, the term over locals that move. All terms here are typed by soft steps, but for proofs.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The deciding part: whether the recursive calls of a group of functions descend, from their
 //! clauses as written and the data declarations alone. The header of main.rs states the property,

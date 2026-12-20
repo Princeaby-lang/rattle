@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A record's `open` line and the cache: it comes back with a module's cached file, and whoever looked through a parent is looked at again
 //! when it comes, moves, turns private or goes. One cache goes through a row of such edits, and after each what is said with the cache is held to what is said without.

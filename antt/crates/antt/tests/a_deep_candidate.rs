@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! To read a blank's candidate with definitions unfolded takes a few times as long as to read it
 //! folded, however deep it is. Nothing in the unifier's scan counts a step, so no limit ends a slow one,

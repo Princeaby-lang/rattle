@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A pattern's variable that is spelled like a constructor of the type that it is matched at draws a warning, and the text is admitted, unless the variable catches cases.
 

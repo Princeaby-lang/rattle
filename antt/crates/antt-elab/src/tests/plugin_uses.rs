@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A module that a plug-in hands over as data can have `use` lines ([`BuiltModule::uses`], [`UseLine`]), and a reader of the module
 //! cannot tell it from a text with those lines. So the tests here hold TWINS against each other: `U.AsText`, a text, and

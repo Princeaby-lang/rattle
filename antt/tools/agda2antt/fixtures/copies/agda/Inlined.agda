@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Functions with an INLINE pragma whose bodies look like what Agda elaborates the name of a function
 -- it treats like a field to. They are ordinary functions and stay as written.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What is spelled like a path and is none (a projection from a variable that is spelled like a library, or like `Prim`), through the program
 //! `antt`: it ties a file to no native extension, and a check on several threads says what a check on one says.

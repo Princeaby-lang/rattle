@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # check.sh SCRIPT SOURCE: the cache that a crate's .dev target keeps must not hide an edit.
 set -eu

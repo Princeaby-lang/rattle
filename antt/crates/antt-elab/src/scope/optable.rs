@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The operator-shaped names in scope, indexed for mixfix resolution (spec §2.4, R1/R2): which
 //! of them a name part belongs to, which begin with a given part in each role, which a section

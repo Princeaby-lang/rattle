@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Closed rationals, where Rat is the quotient of antt's library: what antt computes under the handle TrBase.Rat.computes is a soft step.
 use crate::big::Big;

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The check of the base (`run.sh base`, which sets TR_SIGS). For each constant of base/NAMES.tsv it writes declarations that antt accepts
 //! only if the hand-written constant has the type that Lean's type translates to, and, for a definition, converts with Lean's body.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Translates Lean's compiled terms to AnTT.
 //!   tr seal DUMP OUT BASE       finds casts (seal.rs)

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The directory of the admitted data declarations that the compiler of matches reads, and the borrowed form of it
 //! that answers its questions. They stand in a file of their own so that the compiler

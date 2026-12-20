@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The walk that a session makes when it has bound a native extension's operations, and what it warns of
 //! (docs/native-extensions.md, "The warning").

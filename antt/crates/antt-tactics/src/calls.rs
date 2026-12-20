@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! How far a call is unfolded before a walk looks at its parts (s4 §4.13). Every stage of its computation is the same value: a `Reading` picks
 //! the stage, and `Shown` holds it. `course` follows a value from call to call, `matches` and `left` ask about a function's own match,

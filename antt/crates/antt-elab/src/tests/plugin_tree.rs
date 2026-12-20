@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A plug-in's root is a library whose modules come from code and not from a folder ([`crate::plugin`]). The host lists
 //! the root in the project like any library, and for each module the plug-in states what a file would. So what holds for a

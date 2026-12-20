@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A declaration in a `mod _` block is elaborated under the block's parameters, which are bound as the first entries of its
 //! context, once.

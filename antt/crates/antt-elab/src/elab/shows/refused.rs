@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Where conversion answered "different". A type mismatch shows its two types, and what they compute to. Where one of them cannot be computed within the display's steps, or the two
 //! texts agree as far as they are printed, that tells nothing, so the two are compared once more, down to the pair at which they part. The same finds a definition with holes that a refusal turns on.

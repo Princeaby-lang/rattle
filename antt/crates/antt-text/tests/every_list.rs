@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! EVERY SHORT LIST a caller can hand to `Globals::begin_checking`, over small pools of prepared
 //! items of all three kinds, fresh and stale (kept from before `abandon_prepared`), under one

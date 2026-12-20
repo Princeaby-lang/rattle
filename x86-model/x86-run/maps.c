@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Maps in the stand-in the files that the guest maps, and finds changes by comparing copies.
 #define _GNU_SOURCE
 #include "maps.h"

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Sharing: where the same application stands several times in a clause's right-hand side, it is
 //! printed once, bound by antt's 'let', and each copy becomes the bound name with whatever

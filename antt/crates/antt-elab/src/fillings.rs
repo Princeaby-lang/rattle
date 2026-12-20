@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What antt filled in: for each written `_` and each omitted implicit argument of a file, the
 //! solution as an edit of the file's text, for `antt info`.

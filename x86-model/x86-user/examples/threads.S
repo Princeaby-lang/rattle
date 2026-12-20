@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Each of two threads increments a counter ten times. Exits with the count: 20, or 0 if clone fails.
         .include "elf.inc"
         .set COUNTER, DATA

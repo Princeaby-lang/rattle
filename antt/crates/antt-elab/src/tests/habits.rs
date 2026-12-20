@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The table of what is written so elsewhere ([`crate::habits`]): it is well formed, each spelling's refusal says antt's way, what a
 //! hint says to write is admitted, and a hint stands only where it has something to say.

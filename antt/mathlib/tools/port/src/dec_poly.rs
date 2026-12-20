@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A constant whose propositional arguments may be plain statements: a use of a generic item at Prop, or a lemma of logic with a twin in Base.Plain.
 use crate::dec_elim::*;

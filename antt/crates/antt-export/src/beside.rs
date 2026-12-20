@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What stands BESIDE an item's messages, under no digest (`docs/export-format.md`, section 5): names
 //! that the kernel does not hash, what the item mentions, and the parts of a data declaration's

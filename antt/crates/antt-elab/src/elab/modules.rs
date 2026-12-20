@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Anonymous modules, `module _ {ℓ̄} (Γ) where …` (spec §4.12). A block's telescope Γ is a shared prefix of every declaration inside it, so the kernel sees
 //! ordinary closed declarations. Here: which blocks a row stands in, and which of their parameters a definition uses.

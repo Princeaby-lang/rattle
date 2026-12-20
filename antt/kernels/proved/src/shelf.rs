@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Which bodies go on the shelf, how they are packed, and when they come back. `admit::packs` tests the packing.
 //! Like advice, this file is trusted only to keep no tree between calls.

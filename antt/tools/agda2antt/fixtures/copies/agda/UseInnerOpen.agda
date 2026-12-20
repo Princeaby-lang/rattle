@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Re-exports InnerOpen's contents from a module with a parameter of its own, the inner modules
 -- still unapplied: Re.Inner.get is a copy of a copy of the field, and takes n, a and b.

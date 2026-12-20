@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Sealed constants and proposition symbols (`docs/kernel/sealed.md`): what is argued there, asked of every
 //! accept fixture of the area `sealed`. (Subject reduction is asked of them, as of every accept fixture, by

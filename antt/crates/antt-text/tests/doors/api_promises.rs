@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the kernel's public Rust API promises a caller beyond its refusals, which
 //! `api_refusals.rs` holds. This file stands outside the crate too, so the compiler holds it to

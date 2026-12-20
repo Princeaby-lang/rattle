@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The way to the judgment at which conversion answers "different". Each judgment that does not hold comes down
 //! to others, in order, of which the first that does not hold is the next.

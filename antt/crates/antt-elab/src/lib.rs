@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! antt's surface language. The specification is `docs/elaborator/` (its `README.md` indexes
 //! the chapters; "spec §2.2" in this crate's comments means a section there, and section

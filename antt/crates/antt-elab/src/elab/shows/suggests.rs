@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Hints for a type mismatch, chosen by the head of each type ([`Elab::what_the_two_types_suggest`]). They move no verdict.
 

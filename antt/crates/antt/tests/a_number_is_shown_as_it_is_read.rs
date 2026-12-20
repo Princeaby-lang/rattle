@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An error's words show a closed number in digits (docs/elaborator/s4-bidirectional-rules.md, "A number is
 //! shown as it is read"). These texts go the whole way: source in, the refusal's words out.

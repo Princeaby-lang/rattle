@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
 
 //! Lean's terms and universe levels. Each thread imports terms from the dump (env.rs) into an arena of its own, a Cx, where equal terms

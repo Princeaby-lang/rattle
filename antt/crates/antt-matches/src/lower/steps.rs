@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The terms of the steps (7.1 to 7.9; 8.2's is [`super::nodes::opening`]).
 //!

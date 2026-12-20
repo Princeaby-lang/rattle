@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The definitions that are derived for a data type (spec §6.7), as a row keeps them; `antt_refiner` makes them. And walks over the free variables of a term.
 

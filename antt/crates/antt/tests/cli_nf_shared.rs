@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt nf --shared FILE NAME`: a closed value of first-order data printed as a module of definitions
 //! that keeps the sharing the value has in memory (`crates/antt-elab/src/shared.rs`). What it prints is

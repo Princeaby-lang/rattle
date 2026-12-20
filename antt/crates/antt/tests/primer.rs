@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `docs/primer.md`, with the pages `docs/primer-*.md` that hold its fine print, is true of this antt: its snippets stand in files
 //! that antt admits, the output it quotes is what antt prints, the slips it warns of get the errors it names, and the library names

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 {-# OPTIONS --cubical --guardedness #-}
 -- A data type's parameter that is not the same wherever the type occurs in its constructors' types is

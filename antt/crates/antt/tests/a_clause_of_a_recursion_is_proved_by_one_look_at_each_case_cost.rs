@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: functions over a type of many constructors that recurse through `Y.rec_below`: two constructors down, beneath a split of an earlier argument, and in a `mutual` block. To prove a
 //! clause by `refl`, as a user does and as antt does for every clause, conversion compares two memos of the recursion. The compiler of matches admits the recursion's step once and binds its

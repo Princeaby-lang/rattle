@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # shellcheck shell=sh
 # Shared by the examples. Each run.sh changes to its own folder and then reads this file.
 set -eu

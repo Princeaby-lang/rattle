@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # env.sh [COMMAND...] runs a command, or else a shell, with the antt in ANTT_HOME, a folder with lib
 # and either bin/antt or target/release/antt.
 # Sourcing this file would end or replace the caller's shell.

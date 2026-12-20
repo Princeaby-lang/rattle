@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The context's record of the scoped tree's binders in scope: a persistent map from a binder's id to
 //! what the context knows of it. Two pointers, the second `None`

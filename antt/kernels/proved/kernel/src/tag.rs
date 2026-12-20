@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The kinds of node. Most are the formers of the proof's terms, with the same kids in the same order; the others are
 //! short for a term. The proof, which is not published, says what each denotes. "id, k" is the aux `id * PAIR + k`.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The readable side of records, data types and what Lean generates for them: instances beside a predicate's record, slots that are
 //! kept only if named, and a second translation of definitions with matchers as elim and constructors of structures as literals.

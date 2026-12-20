@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Names in the prose of messages: a message states a name as antt's terms write
 //! it, escaped where it would not read back bare (`names::shown`). Held over the fixtures: every plain

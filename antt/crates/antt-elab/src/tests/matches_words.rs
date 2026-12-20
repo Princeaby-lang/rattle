@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The words of a match's refusals (the matches specification, 18.8, test 2): what no text draws is shown here. One finding is built BY HAND for each code of
 //! [`CODES`], and one more for each arm that changes the words. Each is held to the form of a refusal's words, and every sentence is pinned in a golden text, so that a reader sees each once

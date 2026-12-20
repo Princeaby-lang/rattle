@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: a clause's `where` block is elaborated, compiled and lifted once, and the check that every written clause holds
 //! (docs/elaborator/s6-what-the-kernel-is-asked.md, "`where`-bound functions") checks each of its functions

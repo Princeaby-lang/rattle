@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The scope checker's findings as data (`crate::matter::scope`; docs/elaborator/messages-as-data.md): how an error is made of a finding, and the makers of a finding's data.
 //!

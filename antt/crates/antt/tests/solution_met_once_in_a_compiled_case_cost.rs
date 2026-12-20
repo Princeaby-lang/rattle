@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: an implicit argument left to inference in a deep context, beneath three path constructors' patterns, costs the kernel what the
 //! written argument costs. (Made for the compiler of matches that was replaced, which made a compiled case a definition: a solution that is met

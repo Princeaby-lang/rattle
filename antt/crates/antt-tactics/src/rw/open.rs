@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The unknowns of an entry as variables of a match: which they are, how notes are tested, and how they are solved. `cc` shares all this.
 

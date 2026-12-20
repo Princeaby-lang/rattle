@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A recursive call handed over as a function: 'λ b → cnt f b' is stored by Agda as the section
 -- 'cnt f'. At a match that antt makes by index equations a recursive call may not be a section,

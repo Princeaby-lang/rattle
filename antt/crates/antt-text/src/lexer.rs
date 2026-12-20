@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Tokens. The lexer also knows the two whitespace-sensitive rules of the format: a projection
 //! `t.f` has no white space around the dot and a binder's dot has some after it, and a

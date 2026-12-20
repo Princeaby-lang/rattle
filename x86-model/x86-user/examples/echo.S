@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Copies standard input to standard output. Exits with 0, or with 1 if a call fails.
         .include "elf.inc"
 start:  xor edi, edi                            # standard input, and the status at its end

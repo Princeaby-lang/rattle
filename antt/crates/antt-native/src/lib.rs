@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! antt's native extensions — the implementations of the kernel's
 //! [`NativeExtension`](antt_terms::native::NativeExtension) trait, one module each, and the

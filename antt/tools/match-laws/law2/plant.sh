@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # plant.sh WORK SET LABEL BIN [VAR=VAL ...] : the planted control (plant.py's head says what is planted)
 set -u

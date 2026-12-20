@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 {-# OPTIONS --no-projection-like #-}
 -- (the option: without it the converter's summary counted calls of this module whose leading

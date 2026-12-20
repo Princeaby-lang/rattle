@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A theorem that one proof calls often at the same types and instances is bound once, as a function of its other implicit arguments.
 use crate::env::*;

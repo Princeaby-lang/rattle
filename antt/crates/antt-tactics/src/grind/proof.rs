@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Proofs as they are noted: a graph that outlasts the cases, and is written as a term only once the goal is proved (write.rs).
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Record packs and an entry's import lines. The lines are in no group's key. So a pack
 //! serves an entry opened with other lines than its maker's, as far as its records' reads hold.

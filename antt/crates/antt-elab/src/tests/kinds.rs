@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Every error kind's PRINTED NAME, the elaborator's and the kernel's, pinned, and what each says to
 //! a front end that sorts antt's answers by those names.

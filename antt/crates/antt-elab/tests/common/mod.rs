@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A generator of random surface programs for the formatter's property tests: the constructs of
 //! the grammar except a plug-in's syntax, laid out with random (but layout-correct) line breaks,

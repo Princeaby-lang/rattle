@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a step leaves out (6.3). All of 6.3 is here; and the two judgments on a side of an equation at a record type (2.3e).
 //!

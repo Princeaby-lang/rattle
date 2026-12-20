@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What no reader of a file can check (`docs/export-format.md`, "What is believed and what is
 //! checked"), held to the kernel: each exported file is read back, and the kernel is asked about each

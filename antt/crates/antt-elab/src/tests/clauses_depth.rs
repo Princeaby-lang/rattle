@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Tests that the traversals of what nests as deep as the input visit it in
 //! source order, on a stack that does not grow with the depth. A traversal private to one file

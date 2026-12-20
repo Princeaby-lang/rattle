@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the session does when an invariant of antt's own breaks while a declaration is being
 //! elaborated (`session/words/runs.rs`, `TaskCx::task_or_bug`): that declaration is rejected, with an

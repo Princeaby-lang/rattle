@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Code: a text under binders is read as its *skeleton*, the text with a variable for each largest part that names none of its
 //! binders, and these parts are read as terms.

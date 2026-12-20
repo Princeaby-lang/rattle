@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The opening at a node of the tree (8.1): what the text owes, and where the clauses go. The change
 //! of state is [`crate::unify::open`]'s, which 8.2 shares; the term is [`crate::lower::opening`]'s.

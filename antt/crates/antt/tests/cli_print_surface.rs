@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt print FILE.antt [NAME]`: what the kernel holds of a surface file, as core text (`crates/antt-text/src/lib.rs`). It is for whoever wants
 //! to see which term antt took a text for. What it prints is only text, so the tests hand it back: to antt's reader

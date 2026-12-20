@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Writes out a one-clause definition whose body is another definition applied to fewer arguments
 //! than it takes, where the converter writes one of the left-out arguments hidden in one of the two

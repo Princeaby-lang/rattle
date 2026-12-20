@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The BINARY form of a sequence of admitted kernel items — what a checked-module artifact's body
 //! holds (antt-elab's `artifact.rs`, docs/packaging.md §4.3a) in place of core text, so that

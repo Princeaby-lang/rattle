@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A module that its plug-in builds states what its author wrote as stretches ([`Stretch`]): antt lays them out in a buffer of
 //! its own, reads them at the author's columns, and reports in the plug-in's terms.

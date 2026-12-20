@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `search L` settles an argument that the goal does not show from every premise that shows it (spec §4.13, "Unknowns"), end to end.
 

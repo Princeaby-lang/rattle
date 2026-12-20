@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! From a refutation to a term, by reflection (Boutin): the kernel adds up the facts, each with its factor, and sees that the sum is absurd.
 //!

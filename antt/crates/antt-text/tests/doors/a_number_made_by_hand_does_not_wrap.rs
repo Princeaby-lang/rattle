@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Some public functions take a place, a depth or a level as a plain number. Arithmetic on those
 //! numbers must not wrap, or the function would go on with another place.

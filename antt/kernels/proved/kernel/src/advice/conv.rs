@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The strategy of conversion, after antt-judge's conv.rs. Two calls of one definition are first compared by their arguments (an
 //! attempt, whose no is never the answer); else the later definition is unfolded.

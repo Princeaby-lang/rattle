@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! For the build that lowers at once: what a value came to is read under no symbol that the value does not hold, and
 //! names no variable that the value does not name.

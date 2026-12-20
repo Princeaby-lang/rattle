@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The LAW of the `char` and `string` extensions' native operations (see
 //! `antt_terms::native::ScalarLiterals::reduce`): at literals, what the extension computes IS what the module's checked

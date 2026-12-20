@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! One spelling for terms that differ by unfolding, so that antt reads, types and unfolds less. A field of an open instance or structure becomes what
 //! it reduces to, if that is about as small; short abbreviations of types are unfolded; arguments are η-contracted. In the bodies of definitions,

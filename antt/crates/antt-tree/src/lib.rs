@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The data that the parts of the elaborator hand each other (docs/elaborator/crates.md): the tree of a declaration group ([`syntax`]),
 //! what a group may learn of other declarations ([`looks`], [`rows`]), what it gives back ([`made`]), refusals ([`finding`]) and the task

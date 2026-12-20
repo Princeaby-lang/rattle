@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Display names for a context kept live, binder by binder: [`LiveScope`], over the kernel
 //! printer's table of taken names ([`Names`]). Its one user is `elab::LiveNames`.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The clause compiler end to end (spec §6 through the kernel's front door): functions written
 //! by clauses elaborate to eliminators, are admitted by the kernel, and compute.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Texts in which a term, a solution or a side must wait for its type. Each ends as its test says, and nothing breaks on the way.
 

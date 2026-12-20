@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: matches §7.9's occurs check on a solved index reads it back FOLDED first and unfolds
 //! only to confirm an occurrence the folded form reports (clauses/lower/unify.rs `occurs`;

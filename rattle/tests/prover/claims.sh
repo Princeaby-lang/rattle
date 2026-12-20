@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Only a generated proof checks a prove!, so one that it doesn't reach is refused.
 source "$(dirname "$0")/steps.sh"

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the elaborator itself refuses of a tactic's call, as data: each row is a text, the text at the error's place, and the whole finding as the report writes it, so that
 //! every field is asserted, printed or not; and each text's words, whole: no old expression stands beside these findings any more, so these tests hold their words. (What a TACTIC refuses is

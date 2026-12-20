@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: recording hover information (`antt info`, the editor) for a declaration with a
 //! WIDE binder group `(x₁ … xₙ : A)`. The shared type `A` is elaborated once per binder (for a

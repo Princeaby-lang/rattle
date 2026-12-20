@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The session's makers of a datum of a message (`crate::matter`): each makes it of the THING, and no other file of the session calls the raw makers
 //! (`matter::tests::the_makers_of_a_datum_are_called_in_six_files`). (Those that give a `NotYet` make a clause that is not data yet, of its words.)

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A function that other files may call and that matches a constructor ('refl') inside a declared
 -- pair that stands directly UNDER another constructor ('inl', 'inr'): it keeps its argument list

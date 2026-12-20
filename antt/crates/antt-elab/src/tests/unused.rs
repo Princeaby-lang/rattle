@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Which leaves of a header's `use` lines antt calls unused: `ModuleReport::unused`, `Checked::unused`.
 

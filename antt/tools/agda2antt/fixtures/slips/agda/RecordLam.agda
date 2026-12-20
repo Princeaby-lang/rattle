@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Inline pattern-matching λs over a declared record's constructor, 'λ { (a , b) → … }': antt's
 -- records have η, so the converter binds one name and reads the fields by projections, as it

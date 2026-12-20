@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The tree of one declaration group, as the core reads it: names are resolved, operators are parsed, nothing is typed.
 //! One [`Tree`] holds the whole group, its `where` blocks and `mutual` members included. Nodes stand in flat arrays and are read by handle:

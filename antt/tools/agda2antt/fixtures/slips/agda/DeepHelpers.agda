@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Where-helpers that no function above them calls: one used only by a helper of a helper ('ih' in
 -- 'tri'), or only by a sibling whose clauses bind a variable of their own ('at-head' in 'dbl').

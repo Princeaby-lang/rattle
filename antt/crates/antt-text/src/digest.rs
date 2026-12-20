@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The hashes of a session's items: content hashes, for `antt-export` and for reports, and a cache's, which cover the names of bound
 //! variables too.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! One search: what its work costs, its tries, and the order of its means within a case. The *late* means come in stages, and
 //! only where no split is left.

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- eqList's declared result type, Cmp (List A), is a name for a function type, so its clauses match
 -- two arguments past the signature's binders; its recursive call stands under a 'with'. The

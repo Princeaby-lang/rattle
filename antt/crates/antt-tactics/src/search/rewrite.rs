@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Rewriting as a rule: `simp`'s rounds rewrite the goal by the list's equations, and what is left is the rule's premise.
 

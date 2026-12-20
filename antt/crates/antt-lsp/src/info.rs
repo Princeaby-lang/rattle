@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt info FILE:LINE:COL` and `antt tokens FILE` — the editor's questions asked from the command line
 //! (`docs/tooling.md`: "every query it answers … is also a command-line/JSON query, because the

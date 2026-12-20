@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Dead positions: text under faces that cannot hold together. The kernel types nothing there, and holds what stands
 //! there to the grammar of raw terms, as it holds all text (`docs/kernel/cubical.md`, "Dead positions").

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """Assemble bench/workload/All.core.antt from the area files, and check that their copies of the
 prefix agree (bench/workload/README.md, "Files").

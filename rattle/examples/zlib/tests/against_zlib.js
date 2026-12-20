@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 // against_zlib.js FOLDER SAMPLE [SKIPPED].. tests the programs against the system's zlib.
 // FOLDER has each executable as NAME/NAME, as Bazel lays them out.

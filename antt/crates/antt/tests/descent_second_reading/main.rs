@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A second reading of descent. antt compiles a function's clauses to eliminators, so whatever it
 //! admits is total, and each written clause is checked to hold of it. Neither shows that

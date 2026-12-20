@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a tactic works with: the machine of its task, the call's context, and what it may ask beside.
 //! Values are asked of the machine itself: `tc.m.view`, `force`, `open`, `step`, `to_call`, `conv`, `type_of`, `quote`,

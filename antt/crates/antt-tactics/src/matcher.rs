@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The matcher (s4 §4.13, "The matcher"): it reads a pattern and a value side by side, and proposes what stands for a lemma's arguments
 //! and levels. A yes is a proposal, which the caller confirms by typing and conversion; after a no the caller passes on. It solves no

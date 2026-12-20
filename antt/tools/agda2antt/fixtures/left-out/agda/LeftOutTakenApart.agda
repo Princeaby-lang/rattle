@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 {-# OPTIONS --with-K --erasure #-}
 -- A record argument that a clause matches inside is taken apart: the converter gives a private helper

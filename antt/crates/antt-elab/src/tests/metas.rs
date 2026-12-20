@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Metavariables (spec §5): omitted implicit arguments, omitted level arguments and `_`
 //! become metavariables; the unifier (rule by rule in antt's `tests/unifier_rules.rs`) solves

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The stream of one term (`docs/export-format.md`, sections 1 and 2): the bytes that
 //! `antt_text::digest::hash_term` feeds to SHA-256, less the closing byte. Written from that

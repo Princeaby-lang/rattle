@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """Rules for the crates of //compiler/cli/bootstrap. Each also declares NAME.safe, which proves the crate safe."""
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Who can name what, through the real file system, the built binary and the cache (docs/packaging.md §1, §2.2, §4.3a):
 //! what the in-process tests (`antt-elab`'s `tests/visibility.rs`) do not reach. A verdict rests on

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: the check of an `elim` expression that is not flat (docs/elaborator/s6-what-the-kernel-is-asked.md) reads each case's body again and closes it over its context. A nest
 //! of such expressions, a chain of `let`s around one, and its cases' bodies must cost in proportion to their length. Most tests double a family's size and ask that the steps no more than treble.

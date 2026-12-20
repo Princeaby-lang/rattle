@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The premise of the parallel checker's readiness rule (`docs/parallelism.md`, stage two): an
 //! item may be checked as soon as everything its terms MENTION is published, because everything

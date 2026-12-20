@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Left-hand sides, splits, first match, coverage (section 4); a tuple pattern's opening (8.1); a leaf (9.7).
 //!

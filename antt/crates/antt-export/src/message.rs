@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The message under each of an item's digests (`docs/export-format.md`, section 3): SHA-256 of
 //! these bytes is the digest. `tests/digests.rs` holds each to `antt_text::digest`'s.

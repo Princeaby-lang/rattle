@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt check FILE`'s closing line counts declarations by what became of them; an error that
 //! belongs to no declaration (a clause before any signature, a fixity line naming nothing,

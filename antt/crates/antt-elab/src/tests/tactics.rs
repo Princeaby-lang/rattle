@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A tactic is an item of a module (spec §4.13): `rw`, `rw⁻¹`, `simp`, `search`, `grw`, `cc` and `omega` are names that `Prim` exports.
 //! Here: how the names are brought in, renamed, qualified, handed on and shadowed, and how a call takes its items. What

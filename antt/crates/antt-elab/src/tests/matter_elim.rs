@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The findings around an `elim` and a recursive call that the elaborator makes itself, beside the compiler of matches, each on a real text.
 

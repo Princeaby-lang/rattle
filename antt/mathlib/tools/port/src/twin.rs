@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Twins: a definition that reaches the operations on ℕ, again over the native ones, which compute at numerals of any size and nowhere else.
 use crate::env::*;

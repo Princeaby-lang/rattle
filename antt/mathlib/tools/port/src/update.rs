@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! tr marks DUMP: a row for each declaration that has a place in Lean's sources: name, module, kind, marks of its type, of its value, and of both without instances.
 //! tr update DUMP MARKS: what differs from the version that MARKS describes. A row has a word, the name, the module, and the old name or module.

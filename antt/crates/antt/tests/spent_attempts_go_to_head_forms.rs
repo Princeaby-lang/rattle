@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Conversion does not apply the waiting eliminators anew at each layer: past its last attempt, and where they wait on one of two definitions' calls.
 

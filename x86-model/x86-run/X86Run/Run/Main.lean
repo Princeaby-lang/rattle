@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import X86User.Proofs.Interp
 import X86Run.Run.Names
 import X86Run.Run.Engine.NewProcess

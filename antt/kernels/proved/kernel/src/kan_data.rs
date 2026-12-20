@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The right sides of the Kan operations at data, and of the eliminator on formal composites, as the proof's rules write them.
 //!

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Loads (`docs/parallelism.md`, stage two, Phase A / Phase B): a whole file's
 //! items PREPARED — terms frozen, ids fixed, data declarations derived — before any is checked,

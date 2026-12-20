@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The project gate: EVERY PROJECT OF THIS REPOSITORY IS HELD TO SOMETHING. The projects are found by program (every
 //! `antt-project.json` under antt's folder), so that a new one is gated from the day it is committed. Each is either on

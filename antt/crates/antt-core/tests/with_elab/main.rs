@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! antt-core held to the elaborator: what it has built in, and files that the elaborator wrote. The tests that need no elaborator are in tests/core.
 

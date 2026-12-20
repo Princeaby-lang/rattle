@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The runner over the fixtures of `harness/terms/fx`: each is a folder with `Prelude.antt`, `src.antt`
 //! (an author's clauses), `hand.antt` (the term written by hand by the rules, `f·hand`), `stated.antt`

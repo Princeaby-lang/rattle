@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The wire between an elaborator and the kernel (`docs/kernel/wire.md` has the bytes). [`client`] is the elaborator's end, [`two`] joins two of them, and [`parts`] reads
 //! what the elaborator's core has written.

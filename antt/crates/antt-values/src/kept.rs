@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What is found of items alone. It is found on a machine aside, so that no value or term of it is a task's. It is kept
 //! for the task, with what was read for it. Later tasks have what has read nothing, and what is [`Lasting`].

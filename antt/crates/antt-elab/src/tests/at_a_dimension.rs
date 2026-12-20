@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A path or a cube is applied to its dimensions like a function, `p i`: the surface language has one application, and antt prints that.
 

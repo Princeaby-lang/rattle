@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 """score.py ROOT LABEL [SET ...]: writes ROOT/score-LABEL.txt: one row a set, a sum line, why pairs were void or not asked, and the groups that DIFFER by kind of match.
 If a file or a pair is lost, its first line says NO SCORE: a lost question is neither an answer nor a cure."""

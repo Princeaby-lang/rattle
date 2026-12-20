@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Checks that the print of what was built ([`crate::print`]) reads back: a text is driven through an entry group by group, as a host's
 //! would be, and what the entry printed is driven again.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The port gate: every library tree under port/*/ (port/collections, the cubical
 //! translation's port/cubical, and any other tree with an antt-project.json there) is checked

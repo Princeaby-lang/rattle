@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Guards for the answers that the unifier keeps about stuck calls of native operations. Outside an optimistic attempt conversion consults the unifier at each level of a
 //! nest of such calls, and at each the unifier asks what the two calls wait for, which takes a walk over all that is beneath. The first

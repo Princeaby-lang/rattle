@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! An abbreviation's twin and the cache. Which parameters a twin keeps is stored nowhere: a mention from inside the block lists the
 //! question whether the twin's name is taken, a read of the abbreviation's body and one of the twin's interface. So when an edit changes the twin's body or

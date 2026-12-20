@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What antt derives from a `data` or `record` declaration (s6 §6.7) has the names, types and terms on which other texts rest: `antt print` gives what the file beside the text holds.
 

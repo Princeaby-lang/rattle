@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Lean's proof, made smaller by the kernel before it is decompiled: an equation whose sides convert is rfl, and what a hypothesis
 //! or a smaller proof already states is taken from there.

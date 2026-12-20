@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Natural numbers of any size by the schoolbook's methods, for tests to hold `nat`'s answers to. This file must call
 //! neither the extension nor its library, so that no error of theirs can be repeated here. A reader has to believe

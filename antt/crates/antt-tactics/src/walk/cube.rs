@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The forms of the cube. What stands under a face is visited, and written back, clause by clause. Dimensions and faces are no places.
 

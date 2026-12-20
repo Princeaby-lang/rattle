@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Programs that read to the eye as a proof of `Empty` and say something else, because they hold a
 //! character that cannot be seen, or that is drawn out of its place. Each must be refused at that

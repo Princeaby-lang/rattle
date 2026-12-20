@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Levels. In normal form the parameters are in order, and the constant is at least each offset, so equal levels are one word.
 use crate::prelude::*;

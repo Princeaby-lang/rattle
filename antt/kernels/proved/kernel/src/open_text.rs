@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Substitution into open texts, carried out at once. A substitution is a LIST node, whose aux says how it was made.
 use crate::level;

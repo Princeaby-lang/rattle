@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the arithmetic hands back to the equations: answers of `compare`, settled cases of operations, equal arguments, numbers
 //! with one value, and successors.

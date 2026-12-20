@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! From the bytes of a frame's part to terms and declarations: one pass reads the nodes and holds them to the grammar of
 //! raw terms, one builds them.

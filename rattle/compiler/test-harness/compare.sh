@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Takes a program and a file, and checks that the program succeeds and prints exactly that.
 # The third argument is "here" or "in-source", and the rest are the program's. With "in-source", the program

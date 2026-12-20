@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A cached module's INTERFACE line is bytes: it says which kernel item each of the module's names
 //! stands for, and an importer's text is read through it. With the module's kernel items left

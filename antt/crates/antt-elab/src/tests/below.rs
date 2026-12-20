@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Checked files that a check reads where they lie and never writes ([`crate::session::CheckOptions::cache_below`]):
 //! what is taken from below and what is not, which of two files is a module's, that a stale, a

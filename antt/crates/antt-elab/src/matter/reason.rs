@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The clauses that a refusal quotes after its own sentence (`elab::error::Legend`): why the solver answered "different", what each metavariable that the sentence shows stands for,
 //! which variables it shows that the text cannot name, which definitions stand by their signatures alone. No kind's home: a finding of any kind may hold a [`Reason`] as a field.

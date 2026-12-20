@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The net under the print of a built module. The printer spells names by a model of the scope checker ([`super`]), and a model can fall short. So
 //! when a module's print is written, antt's own scope checker reads it, elaborating nothing, and each group that it reads is held against the

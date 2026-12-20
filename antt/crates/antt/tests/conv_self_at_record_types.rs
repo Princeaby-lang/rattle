@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Comparing a folded application of a definition with a second evaluation of ITSELF at a RECORD
 //! type must cost one walk of its spine, not one per leaf field of the record (which compounds for

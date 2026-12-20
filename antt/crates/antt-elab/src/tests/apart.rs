@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A comparison stops where it must wait, and is taken apart (spec §5.3). The verdicts are held by fixtures
 //! (`NoSolutionIsGivenPastAPlaceThatWaits` and its kin); here, what it costs, and one verdict that needs a part to wait twice.

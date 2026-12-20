@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A definition by structural recursion as clauses, in place of brecOn; and its eq_def by the same cases.
 use crate::env::*;

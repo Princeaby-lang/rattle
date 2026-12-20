@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The surface builder: how a front end that is not antt's parser makes the declaration groups
 //! that [`crate::session::entry::Entry::submit`] takes.

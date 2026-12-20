@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 // The offside rule for blocks of declarations (crates/antt-elab/src/layout.rs), comments that nest, and the
 // words that are not reserved. A 'do' block is left flat: its lines continue the declaration around it.

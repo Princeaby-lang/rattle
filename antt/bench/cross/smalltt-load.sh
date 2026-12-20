@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # smalltt-load.sh FILE — what run.sh's SMALLTT= should point at (via a one-line wrapper fixing
 # SMALLTT_BIN, or with SMALLTT_BIN exported). smalltt is interactive only: this pipes ":l FILE"

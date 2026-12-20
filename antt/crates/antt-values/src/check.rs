@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The typing rules: introductions are checked, eliminations inferred. A text is taken to be of the grammar of raw terms: a place
 //! for a dimension or a cofibration holds one, and a reference has its levels; where it is not, the code may panic.

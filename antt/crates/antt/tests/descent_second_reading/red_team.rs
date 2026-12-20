@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Texts on descent (less a closed term at the end of some). Beside each function stands what this reading must say of it. Each `Descends` was
 //! checked by hand to end on every argument; of the others the test asks only that the reading does

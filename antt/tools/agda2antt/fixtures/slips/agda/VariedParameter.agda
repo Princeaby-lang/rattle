@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A data type's PARAMETER that is not the same wherever the type occurs in its constructors' types:
 -- 'all : (σ : S) → Fm Δ (σ ∷ Γ) → Fm Δ Γ' has Fm at 'σ ∷ Γ'. Agda allows that in a constructor's

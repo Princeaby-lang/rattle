@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `simp` applies a law that permutes its variables only where that makes the term smaller in an order of its own, which tells
 //! two definitions of one size apart by name (docs/elaborator/s4-bidirectional-rules.md §4.13). A kernel name begins with its

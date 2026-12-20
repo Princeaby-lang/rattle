@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Turns a listing of quoted MIR into modules. The variable crates names each crate's code, in order.
 # The last check compares the modules with what was proved. So this is trusted only to keep a file's MIR.

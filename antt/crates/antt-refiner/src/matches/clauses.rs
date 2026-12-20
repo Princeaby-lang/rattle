@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The check that each written clause holds by computation (s6 §6.8). The left side is stated from the text; the right side is the term
 //! that was read at the leaf, with each call as it is written; the kernel judges the equation of the function that it has admitted.

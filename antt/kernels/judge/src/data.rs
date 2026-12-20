@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Declarations: the rules that go by shape, and what is derived from a data declaration (theory-data.md, 17 to 19).
 //! All of it reads text that nothing has typed yet.

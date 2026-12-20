@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The formatter's two guarantees (spec §7.5, docs/elaborator/s7-report-and-formatter.md), as property tests over
 //! generated programs, the corpus in `tests/fmt/` and the surface fixtures (`fixtures/surface`, kept

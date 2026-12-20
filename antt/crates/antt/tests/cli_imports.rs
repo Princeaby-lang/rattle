@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The command line over a library (docs/packaging.md §2.2): `antt check` resolves a file's
 //! imports through the project file ABOVE it — found from a relative path and a working directory

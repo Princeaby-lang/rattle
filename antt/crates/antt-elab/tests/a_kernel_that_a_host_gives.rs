@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `CheckOptions::kernel`: the kernel is asked, its word is not taken for the judge's, and the cache keeps kernels apart.
 

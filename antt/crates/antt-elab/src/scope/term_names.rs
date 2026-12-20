@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The names that a term binds and mentions, read off its tree with no session, so with nothing at hand that says what a name means:
 //! [`names_in_term`]. And the same of a whole file: [`names_in_file`].

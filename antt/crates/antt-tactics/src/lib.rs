@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The prelude's tactics (docs/elaborator/crates.md): each is a function from a call's task to its answer (s4 §4.13). A tactic reads no text and
 //! works on a machine of its own. Nothing here is trusted: the kernel judges the term that comes back.

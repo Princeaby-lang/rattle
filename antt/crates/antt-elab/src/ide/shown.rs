@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Finds the names in a text that the editor shows (a goal, a type, a signature, a message) and where each is declared. What antt prints reads back where it is
 //! shown, so names are looked up in the file's tables. This is no scope check, and a name may lead to several items.

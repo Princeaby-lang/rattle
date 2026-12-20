@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `use` lines that are read where declarations are: those among the declarations, and those of the header that give terms to a module or go through a name that such a line brings.
 

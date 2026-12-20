@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A theorem that takes several arguments apart, or one of an indexed type, as clauses: antt solves the indices and drops what cannot be.
 use crate::dec_elim::*;

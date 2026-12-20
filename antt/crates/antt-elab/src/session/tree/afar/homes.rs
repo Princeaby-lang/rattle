@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Finds the modules of a library's dependencies that export a name which a file uses and does not have in scope, or asks of another module. It reads their texts, after a check that refused such a name.
 //! (The file's own library is left out: a line to one of its modules could close a cycle. Not so where the module that was asked brings the name in itself.)

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # A goal's text doesn't apply an `async fn`'s clauses to its future.
 source "$(dirname "$0")/steps.sh"

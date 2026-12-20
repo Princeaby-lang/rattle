@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # A proof uses only the axioms that its step names, every step above has to name them, and the verdict lists them.
 source "$(dirname "$0")/../steps.sh"

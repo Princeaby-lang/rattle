@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The kernel checks an item (a definition, a data declaration or a record) with only the EARLIER
 //! items in view: not its own names, and not a later item's.

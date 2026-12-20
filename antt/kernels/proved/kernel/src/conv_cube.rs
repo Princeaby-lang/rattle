@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Congruence and η at the formers of the cube. The two sides of a congruence have one tag.
 use crate::conv_base::*;

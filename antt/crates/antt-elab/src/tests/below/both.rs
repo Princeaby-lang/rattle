@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A built group's refusal by a tactic, recorded by a run under the flag with a hole in the session, and taken by a run without it.
 use super::*;

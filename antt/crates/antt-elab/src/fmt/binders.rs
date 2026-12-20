@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The tokens between binders that a text does not need (spec §7.5): `(x : A) → (y : B) → C` is `(x : A) (y : B) → C`, `(x : A) (y : A)` is `(x y : A)`, and `λ x. λ y. e` is `λ x y. e`.
 

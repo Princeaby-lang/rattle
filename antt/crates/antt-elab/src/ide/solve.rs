@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Fills holes. antt never solves a hole, so each query checks the text with `_` or a call of `search` in the hole's place, and mostly reads the term off a `let`.
 

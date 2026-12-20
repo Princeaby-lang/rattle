@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A clause that matches a declared record's pattern binds one name, 'r', and reads the pattern's
 -- variables '(r .fst)', '(r .snd)'. A where-helper or with-function that calls the parent back is

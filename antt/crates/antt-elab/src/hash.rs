@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The elaborator's hash maps and sets: [`Map`] and [`Set`] of `antt_text::hashed`, which are
 //! `std`'s tables behind a type that exposes no iteration; [`TextMap`] and

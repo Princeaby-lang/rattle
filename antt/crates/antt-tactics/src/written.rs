@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Values written as terms, in the forms that the tactics ask for (`read`); terms compared, measured and ordered (`order`);
 //! what is still open in a value (`open`).

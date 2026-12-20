@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! For display alone: what a leaf's goals list, and each hypothesis as the call whose value it is (matches 20.7a).
 

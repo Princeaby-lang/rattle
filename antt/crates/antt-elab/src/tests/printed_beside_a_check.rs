@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a run leaves in a cache directory that other processes check into at the same time: a print of built modules
 //! ([`print_modules`]), and a check that can write no file for a module.

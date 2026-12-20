@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the session knows of a module's names beside the kernel ([`Table`], [`Global`]), what a group may see of it ([`seen`]), and the data of reports: goals, hovers, errors.
 //! The rules are `antt_refiner`'s; [`shows`] and [`forms`] put what it finds into words. None of it is trusted for typing; the table and [`seen`] are trusted

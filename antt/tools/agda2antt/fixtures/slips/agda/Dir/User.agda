@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- A directory 'Dir' and a record called 'Dir'.
 -- antt reads the first part of a qualified name 'Dir.Inner.pick' as the

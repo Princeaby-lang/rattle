@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! base/NAMES.tsv: the constants that are written by hand; and the names of items.
 //! Its column forms has N for native statements, and E for codes under El.

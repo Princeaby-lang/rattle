@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The kernel behind a session (`docs/kernel/wire.md`): its doors put each item and each judgment to that kernel.
 

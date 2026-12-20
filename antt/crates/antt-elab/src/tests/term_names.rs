@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a host asks of a term in its own text, with no session: the names that the term binds and mentions
 //! ([`names_in_term`]), and its tokens ([`tokens_in_term`]). The plug-ins are the two guests of [`super::extent`].

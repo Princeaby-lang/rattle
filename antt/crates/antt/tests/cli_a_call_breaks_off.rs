@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A call of a tactic whose work runs away ends in words, through the built binary: the declaration is refused, the
 //! exit status is 1 and not 3, nothing speaks of a limit of the run's, and a larger step limit changes nothing.

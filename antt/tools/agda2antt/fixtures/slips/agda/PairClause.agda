@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Matches inside a declared pair that the converter judges CASE BY CASE (src/uncurry.rs,
 -- matches_solvable): where a clause has constructors at earlier arguments, antt meets the

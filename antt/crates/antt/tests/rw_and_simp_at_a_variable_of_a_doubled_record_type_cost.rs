@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard for a variable of a doubled type: `x : W40 T`, where `W(n+1) T = Wn T × Wn T`. The form of a goal that
 //! `rw` and `simp` search is η-long, so each projection of `x`, of which there are over 2⁴⁰, is a position of `P x a`. Testing

@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Copies whose record argument is hidden or an instance argument, after a neighbor of the record's
 -- own type. In HH, VH and II the λ of the stored clause has the visibility of the next binder, so

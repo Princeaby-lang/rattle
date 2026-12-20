@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What antt says to write is read where it is pasted, under the rule for how a path begins: a `use` line that a refusal advises, the path that the refusal
 //! of a module at the top names, and what a note or a refusal prints. Through the built binary, over a project of two libraries: `c`, which depends on `store`, and `store`.

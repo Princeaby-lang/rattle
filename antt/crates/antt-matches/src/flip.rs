@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Switches for a build that tests antt (`tools/cfg/second-reading.toml`). Each turns the other way
 //! something on which no meaning may depend. The variable `ANTT_FLIP` names those that are on, with commas between.

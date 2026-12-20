@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt` under an address-space limit (`ulimit -v`): when it cannot get the address space it
 //! needs (the working thread's stack, a session's term arena) it says so and exits 3 (it could not tell), and the

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `list` — lists with a native spine over kernel elements (the design note's §5.5: "native
 //! structure, kernel elements" — the element type is a parameter native code never inspects).

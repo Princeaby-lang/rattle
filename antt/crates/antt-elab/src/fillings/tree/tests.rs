@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The writers of `tree.rs` held to the items' content hashes (`antt_text::digest`), and its digests to what the module says
 //! of them.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! One group: the run that decides, then the runs for a refusal's words, for a guess at what is left open, and for the first run's
 //! own words; limits.

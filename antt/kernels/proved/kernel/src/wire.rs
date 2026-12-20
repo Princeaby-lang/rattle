@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! From the bytes of a frame to its parts (wire.md). Nothing is looked up, and the only refusal is that they are no frame.
 use crate::advice::door::Names;

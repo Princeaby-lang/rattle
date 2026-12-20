@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The per-declaration RECORD STORE: for each module, one PACK file in the cache directory
 //! holding a record per declaration group — what elaborating that group produced (its kernel

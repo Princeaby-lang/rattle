@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # compare.sh FUZZER FIRST LAST [STEP [GAP]]: runs each seed's executable, and compares it with the interpreter.
 #

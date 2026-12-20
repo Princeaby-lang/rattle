@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! How much address space a heap may take. No yes rests on it.
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};

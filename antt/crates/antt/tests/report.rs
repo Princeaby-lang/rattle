@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt report FILE` writes one JSON document (docs/elaborator/s7-report-and-formatter.md
 //! §7.1–§7.2): parseable, one entry per declaration with kind, signature, status, located errors,

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt print X.decls.oantt` lists a record pack (antt-elab's `records`): its header lines as
 //! written, then one line per record; a damaged pack is refused with exit 2.

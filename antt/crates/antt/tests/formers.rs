@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `std.Former`, `Mu` and `Sorted`, and what `std` lets a client unfold, seen from another library: through the built binary, over the real `lib`. The texts are the
 //! files of `tests/formers/`.

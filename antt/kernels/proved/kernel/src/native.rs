@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Literals, and the operations on them. bind.rs has checked that each bound definition computes its operation.
 use crate::numeral::*;

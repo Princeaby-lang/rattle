@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What the clause compiler notes for sibling uniformity beneath higher inductive matches (`antt_elab`'s `clauses::split`, `SibNote`;
 //! matches §11.5) grows with the context and the depth of the match, and is written out by position only where the

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a file sees through a row of a module that it stands below, in a declaration and on a `use` line, and a step to a child before an item of its
 //! spelling.

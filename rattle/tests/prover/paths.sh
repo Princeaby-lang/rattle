@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # A function that is passed by name keeps its contract, so a bound is no way around it.
 source "$(dirname "$0")/steps.sh"

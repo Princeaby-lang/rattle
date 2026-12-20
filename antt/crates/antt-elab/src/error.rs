@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Errors of the syntactic phases (lexing, layout, parsing). Scope and elaboration errors are
 //! their own types in later phases; the report (spec §7.2) names these two kinds `Parse` and

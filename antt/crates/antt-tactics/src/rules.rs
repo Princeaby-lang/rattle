@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A call's list as equations, givens, facts and definitions to open (s4 §4.13), and the state that rewriting and the search for side
 //! conditions share. `simp`, `search`, `hlevel`, `assumption` and `rw` read their lists here.

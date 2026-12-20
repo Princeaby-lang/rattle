@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `fixtures/matches`: small projects that hold the compiler of matches to its rules (`docs/elaborator/matches`). In most of them a function as an
 //! author writes it (`src.antt`) stands beside the term that the rules give for it (`hand.antt`). That term was NOT made by the compiler that it

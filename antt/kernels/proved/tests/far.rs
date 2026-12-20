@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The class of a variable of index 64 or more is tested even under the cofibration ⊥, beside a text that is shared under many scopes.
 use antt_proved::Kernel;

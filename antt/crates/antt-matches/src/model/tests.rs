@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The interface's tests, on the model: 2.9's table on small values; section 6's worked example, in
 //! both orders; stops; the state's operations; target places and the block; the initial state.

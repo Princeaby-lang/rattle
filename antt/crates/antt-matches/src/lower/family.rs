@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The terms of conflict and injectivity at an indexed family (7.3). They are made of eliminators and J where a step wants them, over the family's declared parameters.
 

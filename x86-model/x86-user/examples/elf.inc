@@ -1,5 +1,5 @@
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # The headers of a static program: the whole file as code at 0x400000, and a page of zeros at DATA.
         .intel_syntax noprefix
         .set BASE, 0x400000

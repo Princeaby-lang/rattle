@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- What antt has no way to say: universe levels anywhere but in front of a declaration, and the
 -- mark of irrelevance. Each declaration here that has such a thing must come out with a hole in

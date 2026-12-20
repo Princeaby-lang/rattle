@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Natural numbers of any size, for Lean's numerals.
 //! The kernel computes with them as Lean's does, and the printer writes them in decimal.

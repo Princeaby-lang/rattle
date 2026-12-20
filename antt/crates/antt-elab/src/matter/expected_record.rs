@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `ExpectedRecord`: something that only a record or a `×` type can have, or be taken apart as, stands at another type.
 

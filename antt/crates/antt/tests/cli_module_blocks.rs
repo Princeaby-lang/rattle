@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt check` refuses a `mod _` block that has parameters and declares nothing, also when it
 //! is not empty: an `open` and a fixity line declare nothing

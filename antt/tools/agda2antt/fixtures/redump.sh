@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Makes the fixtures' dumps again: all of them, or those of the fixtures named.
 # Needs Agda 2.8.0 and cubical-0.9 (tools/agda2antt/README.md).

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `try_with_large_stack` where the thread cannot be started: it returns the operating system's reason and does not
 //! call its closure, and `with_large_stack` panics. The thread's stack is 1 GiB of address space, so under a limit

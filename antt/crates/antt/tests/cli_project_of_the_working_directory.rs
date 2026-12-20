@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A library's `src` may lie outside its project's folder, `"src": "../gen/l"`. Then no project file stands above its files, and antt finds their project from the working directory: the
 //! nearest project file there or above it, if one of its libraries holds the file. Through every command that takes a FILE.

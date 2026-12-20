@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The clause in front on where a refusal's two sides first differ as antt prints them, and the session's clause on what the two compute to, as data
 //! ([`crate::matter::Added::WhereTheSidesDiffer`], [`crate::matter::Added::WhatTheyCompute`]): whatever is compared, the entry says what, and which side each term is.

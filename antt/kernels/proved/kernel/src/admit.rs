@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A part goes through `prepare`, `judge` and `names` (on any earlier state of the table, beside other parts) and `commit`.
 use crate::globals::{key, store_row, stored};

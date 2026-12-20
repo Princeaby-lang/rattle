@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `CheckOptions::allow_holes` — `antt check --allow-holes` (docs/elaborator/s5 §5.7):
 //! a definition whose signature stood on its own and whose body has holes

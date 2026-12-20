@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A set of native extensions has a fixed number of places, one for each extension of its registry, and
 //! what a session trusts is read off the set. In a larger

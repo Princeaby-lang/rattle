@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The command itself, started as a program (`docs/export-format.md`, section 7): what it writes, what
 //! it leaves alone, and its exit statuses.

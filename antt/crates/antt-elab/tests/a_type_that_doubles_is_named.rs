@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `hcom`, `com`, `cap` and a pair at a composite type carry their type into the term. Under `let`s that double a type the term names them.
 

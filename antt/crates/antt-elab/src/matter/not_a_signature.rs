@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `NotASignature`: a `data` declaration is not in the grammar of signatures (docs/kernel/signatures.md), or a face of a constructor's boundary is not in the closed grammar of
 //! faces (docs/kernel/hits.md, "Faces").

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! antt-core as a program, on core texts and on checked files that are written here from core text. These tests use no elaborator; tests/with_elab holds the program to it.
 

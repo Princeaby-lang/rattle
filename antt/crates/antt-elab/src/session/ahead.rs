@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Bodies on threads. The walk through a module publishes an abstract definition by its statement, as a promise, and queues its body.
 //! When it needs a verdict, or the module ends, the queue is worked off by several threads, and the results are taken in in the order of the text.

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `reify` (s4 §4.13): expressions that an evaluator takes to given terms. The goal is a record of data and of paths `run … e ≡ t`.
 //! An evaluator is computed at each constructor, and `t` is read against those clauses.

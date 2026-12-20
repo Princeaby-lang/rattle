@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Rules that make proofs shorter. tr.rs tries them before it translates a proof as Lean has it.
 //! A tree of congrArg, congr, funext and their kin becomes one line: a term t over a variable i of the interval, so that λ i. t is the proof.

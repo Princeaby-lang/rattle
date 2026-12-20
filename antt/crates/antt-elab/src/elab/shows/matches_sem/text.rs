@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Scoped clauses as the text that `antt-matches` reads (the matches specification, 4.1, 11.1 and 19.1), and the table that leads back from that
 //! text's numbers to the elaborator's own syntax tree.

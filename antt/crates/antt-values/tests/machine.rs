@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The machine as the core meets it: items as bytes of the wire (docs/kernel/wire.md), values, blanks, limits.
 

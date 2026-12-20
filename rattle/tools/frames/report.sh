@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # report.sh PROFILE COPY [ROWS]: sums a profile from `perf record` by source function, for each of its events.
 #

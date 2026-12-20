@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The offside rule (spec §2.2), as a token-stream transformer: after it the grammar is
 //! context-free. Layout keywords are `where`, `mutual` and `do`; the file body is an implicit block

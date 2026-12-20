@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Translates an item (level.rs) into AnTT declarations (out.rs's slots), and tells what each needs unfolded.
 //! A type-valued definition gives the type and its code, a predicate its code in Ω and a record. Inductive types are ind.rs's.

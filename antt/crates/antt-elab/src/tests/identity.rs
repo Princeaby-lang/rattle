@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a plug-in's code does stands in no text. For a module that antt takes from the cache it does not run the code that made the module, so
 //! it cannot see that the code has changed: the plug-in says so, by [`PluginModule::identity`]. By that field's doc the identity vouches for

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Which calls a normal form leaves folded: those in a proof, a value of a type that is a proposition by its shape.
 //! The answer only chooses between two prints of one value.

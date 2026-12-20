@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The translation context: antt names for de Bruijn indices, what sort of thing each local
 //! is, and fresh-name generation against everything in scope.

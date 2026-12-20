@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Asks the linker for a build id in the `antt` executable on Linux: the cache tells builds apart
 //! by it (`antt_elab::artifact::kernel_id`). Most C

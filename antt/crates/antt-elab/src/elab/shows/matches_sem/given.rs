@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What an induction hypothesis gives, as a call (the matches specification, 20.7a). No text can name a hypothesis of a function by clauses, and each is the value of a call.
 

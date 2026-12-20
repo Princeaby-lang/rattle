@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Where-helpers and a with-function of ONE clause that call their parent back on TWO different
 -- recursive fields of the clause's pattern. The converter prints them under the clause's 'where'

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a module exports, read off its parse tree: one row for each name, with what the name is. Only declarations marked `pub`
 //! are listed, a data type with its constructors. What a `pub use` passes on is not. A record's `pub` field is listed as `R.f`, the name of its projection, and a name of a `pub` block as `X.f`.

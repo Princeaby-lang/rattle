@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A group of items goes into a session whole or not at all (`Globals::begin_group`,
 //! `Globals::end_group`), and an id is issued once (`docs/soundness-ledger.md`, I1). This file stands

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Words on the look-up that fills an omitted `⦃x⦄` (spec §4.11a): which candidates fit, and what to write.
 

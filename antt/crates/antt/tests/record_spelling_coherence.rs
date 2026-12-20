@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Property test: the evaluator respects decided equality of TYPES. Two types that conversion
 //! accepts as one type, spelled differently, must give convertible results under hcom, its

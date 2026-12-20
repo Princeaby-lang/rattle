@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A tactic from outside this crate gets what antt's own tactics get. This file is a crate of its own, so
 //! that it compiles shows that what it names is public: the task's handle, its machine, and refusals as data.

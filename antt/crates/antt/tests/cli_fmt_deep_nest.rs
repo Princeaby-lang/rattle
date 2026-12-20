@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `antt fmt` on blocks nested so deep that their canonical layout, which grows with the square of
 //! the depth, would take 10 GB: the file is refused in the formatter's words

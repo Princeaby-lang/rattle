@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The surface front end as the language server sees it (`ide`; `docs/tooling.md`): tokens
 //! colored by the resolution table — operator parts included — go-to-definition and hover from

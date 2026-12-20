@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Closed terms that many declarations repeat become definitions. antt's kernel then reads and types each of them once.
 //! A hash finds the candidates and makes their names. A name is put only for the very term that it stands for.

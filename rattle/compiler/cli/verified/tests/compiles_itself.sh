@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # A compiler that always fails meets the contract, and so does one whose output always traps. This one is neither.
 # At each level it compiles its own source, and the result then writes the same bytes.

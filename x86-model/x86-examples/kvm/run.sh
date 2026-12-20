@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Options go to x86-run: ./run.sh --amd uses SVM in place of VMX.
 cd "$(dirname "$0")" || exit
 NATIVE=

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What stands for the system's calls under Miri. Memory is not zeroed, and a reset frees it, so Miri sees each read of a word
 //! that was not written and of a node that has ended.

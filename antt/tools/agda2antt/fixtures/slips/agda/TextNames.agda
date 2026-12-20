@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Names the converter writes as TEXT (a record pattern's binder r, a where-helper's hypothesis
 -- f′, an elim case's hypothesis hᴰ, the e of a let) against IMPORTED names spelled like them, and

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # listed_test.sh PROGRAM FOLDER: checks that each entry that the program prints is in the file that it names.
 set -euo pipefail

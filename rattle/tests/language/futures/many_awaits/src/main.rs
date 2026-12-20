@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! One body with 2 awaits and with 128. In the long one, so many variables cross so many awaits that
 //! they live in the frame. Both drop the same values in the same order, wherever they are canceled.

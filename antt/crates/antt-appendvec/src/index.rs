@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A fixed-capacity hash index from caller-hashed keys to `u32` ids, written by one thread (the
 //! holder of its [`IndexWriter`]) and probed lock-free by any number of readers — the dedup

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Holds the `nat` extension's answers on LARGE numbers to [`big::Big`], schoolbook arithmetic that does not use
 //! the library behind `nat`. The checked definitions in `modules/Nat.antt` count in unary, so they cannot reach such numbers. The tests in

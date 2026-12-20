@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Congruences as lines and rewriting as coe: a tree of congrArg, congr, funext and their kin is one term over a dimension.
 use crate::env::*;

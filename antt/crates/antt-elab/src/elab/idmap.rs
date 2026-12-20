@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A persistent map from a binder's id to what the context knows of it. A context is cloned at
 //! every binder, so an insert copies one short path and shares the rest. It is a hash trie (32 ways

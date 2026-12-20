@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The typing of declarations: S1 to S5 over the table, and the faces with the declaration open.
 use crate::open_text::{shift, tuple, tuple_type};

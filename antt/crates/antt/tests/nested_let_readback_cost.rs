@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Cost guard: matches §13's check on a clause body of nested shared `let`s. A value keeps a `let`'s sharing and its read-back
 //! does not: the fixture's twenty-two nested `let`s of pairs, each used four times, read back exponentially

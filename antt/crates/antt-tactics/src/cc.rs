@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `cc` (s4 §4.13): an equation from ground equations by congruence closure, with computation, η and the laws of constructors.
 //!

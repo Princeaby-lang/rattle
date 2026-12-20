@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- The clauses of one function bind different numbers of arguments (Agda allows it where the
 -- type ends in a function type), and a constructor pattern stands last in the longer ones, so

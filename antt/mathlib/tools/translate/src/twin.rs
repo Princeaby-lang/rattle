@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Twins. The twin c.nat of a definition c computes by antt's native operations on ℕ, which are fast on numerals of any size and stuck
 //! on all other terms. env.rs declares the twins. This file makes their types and values for the kernel, and moves terms onto twins

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A reader of the file, written from `docs/export-format.md` and sharing no code with the writer. It
 //! accounts for every byte and hashes each message as it stands. Then it holds what no digest covers

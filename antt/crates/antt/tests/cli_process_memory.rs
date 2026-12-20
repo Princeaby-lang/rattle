@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `--process-memory SIZE` through the command line (crates/antt-meter): a text that makes the process
 //! hold far more than SIZE, for far longer than the 10 ms between two looks, ends it with one line and

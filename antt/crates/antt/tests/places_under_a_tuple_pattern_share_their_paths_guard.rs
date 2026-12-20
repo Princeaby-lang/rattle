@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The places under a tuple pattern share their paths (`antt_matches::state`). A pattern `(_ , (_ , (_ , …)))` has a place at every
 //! depth, each a step longer than the one above it. As vectors they took the square of the depth, before the clause compiler had

@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What `antt check FILE` says of an imported module that only met a limit, and of one that only waits on such a module:
 //! that, and not "has errors"; and it counts such modules apart from those with errors. And what `antt report` and a project's tally make of the

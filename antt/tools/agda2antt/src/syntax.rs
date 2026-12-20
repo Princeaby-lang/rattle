@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Agda's reflected syntax as the dump delivers it (Agda.Builtin.Reflection's Term, Pattern,
 //! Clause, Definition, restricted to what agda/Agda2Antt.agda renders), and its decoding

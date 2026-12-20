@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Builds the crates that CRATES names as recursion_audit.py wants them and runs it on them: README.md.
 # usage: tools/recursion-audit/audit.sh [DIR]   (DIR, for the build: default target/recursion-audit under antt's root)

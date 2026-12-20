@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Record packs of several units pooled and handed to another unit, where a unit is one entry of many
 //! modules (`Entry::next_module`). In most tests the units' sets of modules differ. In every test but

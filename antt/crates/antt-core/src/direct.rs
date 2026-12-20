@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Items go to the kernel as a checked file has them, each after those that it names. The session reads texts, and gets what is to be printed.
 

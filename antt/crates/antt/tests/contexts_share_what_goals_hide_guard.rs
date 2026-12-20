@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Contexts share what they know of how goals are shown (`antt_elab::elab::Display`: which binders are hidden, which are
 //! hypotheses that no pattern names). A nest of matches adds to that at each match and every context keeps its own. It lives

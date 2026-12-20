@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Wrapping one side of an equation in what computes away (`mk (const zero y)` for `mk zero`) must
 //! not change whether a declaration is admitted: `docs/elaborator/s5-metavariables.md` §5.3.

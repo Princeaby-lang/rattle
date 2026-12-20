@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The command line on a file that imports syntax. The `antt` binary registers
 //! no plug-in, so it can neither check nor format such a file: both say so at the import, in the same

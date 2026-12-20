@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import X86.Proofs.Bytes
 
 /-! Memory contents behind an interface, and a store buffer whose entries know their range. -/

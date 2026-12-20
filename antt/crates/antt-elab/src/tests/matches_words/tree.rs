@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The tree, and what a pattern may be (the matches specification, sections 4, 5, 8, 12 and 13): samples of their refusals.
 

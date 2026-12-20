@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! A reader of a small part of antt's surface text, for tests: declarations, signatures, clauses and
 //! statements in; the model's tables, a [`Function`] with its bodies, and definitions out.

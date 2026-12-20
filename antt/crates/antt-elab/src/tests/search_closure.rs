@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! `search` asks congruence closure at its own goal, once, after all its searches (spec §4.13, "The closure"), end to end.
 

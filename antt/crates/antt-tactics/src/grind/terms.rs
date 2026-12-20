@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! Values as terms: a graph with one node for each head over given parts. How a value is read does not depend on the case, so the
 //! table lasts for the search. A lemma's keys are terms too, with *holes* for its variables.

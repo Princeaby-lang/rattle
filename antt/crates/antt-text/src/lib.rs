@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! antt's textual core format — the file syntax fixtures and people use to talk to the kernel
 //! until an elaborator exists (`docs/kernel/interface.md` gives its shape; this documentation

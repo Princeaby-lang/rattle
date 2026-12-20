@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! One name, one variable, in all that a refusal prints. The name that a binder without a name of its own is
 //! given while a term that mentions it is printed hangs on the context, and not on which such binders the term mentions: printed

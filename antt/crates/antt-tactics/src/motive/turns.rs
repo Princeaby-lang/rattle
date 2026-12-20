@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The two turns in which `rw` seeks a stuck term: where the text has it among a call's arguments, and then in what such calls open to.
 

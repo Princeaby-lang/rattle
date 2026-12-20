@@ -1,5 +1,5 @@
 -- Copyright 2026 Anthropic PBC
--- SPDX-License-Identifier: Apache-2.0
+-- SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 -- Functions over a type with an infinitary constructor whose recursive call, made through that
 -- constructor's function-valued field, changes an argument AFTER the matched one. The converter

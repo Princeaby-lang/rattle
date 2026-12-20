@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! The doors of a session (`antt_terms::Globals`) with antt-judge behind it: ids, names, groups, loads, promises and trust,
 //! and what a caller that misuses them is told.

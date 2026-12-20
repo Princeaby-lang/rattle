@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Anthropic PBC
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 # Translate the roots in ROOTS from Agda into a tree of its own, WORKDIR/tree: splice overrides/, write the
 # residue tables to WORKDIR/residue, prune the tree to the declarations antt admits, then `antt fmt` it.

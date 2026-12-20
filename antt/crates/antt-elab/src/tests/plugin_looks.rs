@@ -1,5 +1,5 @@
 // Copyright 2026 Anthropic PBC
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 
 //! What a plug-in looks at in other modules is recorded, so that no stale cached file is taken: the rows of the session's
 //! table of globals that it asks for, what it asks about the inside of an item, what antt looked at on the way to a refusal that the
