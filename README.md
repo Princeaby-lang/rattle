@@ -1,6 +1,6 @@
 # Rattle
 
-Research preview. Not maintained and not accepting contributions.
+Research preview. Not maintained and not accepting contributions from Anthropic, PBC.
 
 > [!WARNING]
 > Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code.
