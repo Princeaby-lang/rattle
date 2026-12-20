@@ -1,21 +1,25 @@
-# fix(git): #360 turned `soon` into `son`. Please don’t squash him.
+# fix(git): Tibo said to merge input boxes. Who merged the kid’s parents?
 
-In the [Development Efficiency section of #360](https://github.com/anthropics/rattle/pull/360), Dario’s prediction got a little ahead of schedule.
+In **Anthropic’s Rattle repo**, [PR #360](https://github.com/anthropics/rattle/pull/360) put its “single-ball invariant” to the test on Dario’s prediction.
 
 ```diff
 - AI would soon write 90% of all code.
 + AI would son write 90% of all code.
 ```
 
-We lost an `o` and gained a `son`.
+Two balls (`oo`) became one (`o`). And just like that, the **One-Ball King** had a `son`. 👑
 
-Tibo, hold off on **Squash and merge**. I tested both merge strategies locally.
+Meanwhile at **OpenAI**, [Tibo joked about merging every input box in the universe](https://x.com/thsottiaux/status/2133437198343274887). [Someone in the replies](https://x.com/SINWTIL/status/2133462032636854740) suggested merging Mom and Dad into a single-parent family.
 
-| Merge strategy | File contents | Number of `o`s | Parents |
-| --- | --- | ---: | ---: |
-| Create a merge commit | `son` | 1 | 2 |
-| Squash and merge | `son` | 1 | 1 |
+Git already ships that feature. It’s called **Squash and merge**.
 
-`git diff` says the trees are identical.
+I tried both merge strategies locally on the same `soon` → `son` change.
 
-The kid says to check the family tree.
+| Merge strategy | File contents | Parents of the resulting commit |
+| --- | --- | ---: |
+| Create a merge commit | `son` | 2 |
+| Squash and merge | `son` | 1 |
+
+`git diff` says the two trees are identical.
+
+> “Wrong tree. Check the *family* tree.” — `son`
