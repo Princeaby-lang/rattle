@@ -1,0 +1,73 @@
+name: Rattle Turbo CI
+
+# Fast CI for the additive Turbo layer proposed for anthropics/rattle.
+# It deliberately does NOT bootstrap the verified Rattle compiler
+# (hours-long upstream build). If the turbo/ layer is not present yet
+# (e.g. this workflow lands before the turbo/ tooling PR), the job
+# reports that clearly and passes, so this workflow is safe to merge
+# on its own. Once turbo/ exists, it proves the layer on every
+# push/PR in about a minute. Upstream core is untouched by Turbo.
+
+on:
+  push:
+    paths:
+      - "turbo/**"
+      - "TURBO.md"
+      - "CHANGELOG-TURBO.md"
+      - "CONTRIBUTING-TURBO.md"
+      - ".github/**"
+  pull_request:
+    paths:
+      - "turbo/**"
+      - "TURBO.md"
+      - "CHANGELOG-TURBO.md"
+      - "CONTRIBUTING-TURBO.md"
+      - ".github/**"
+  workflow_dispatch:
+
+jobs:
+  turbo:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check whether the Turbo layer is present
+        id: turbo
+        run: |
+          if [ -f turbo/rattle_turbo.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "turbo/ layer not present yet - nothing to test."
+            echo "This workflow activates automatically once turbo/ lands."
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.turbo.outputs.present == 'true'
+        with:
+          python-version: ${{ matrix.python-version }}
+          # No cache: pip - this layer is zero-dependency (no
+          # requirements.txt/pyproject.toml), and setup-python fails the
+          # step when cache:pip finds no dependency file to hash.
+      - name: Compile check
+        if: steps.turbo.outputs.present == 'true'
+        run: python -m py_compile turbo/rattle_turbo.py turbo/__main__.py turbo/tests/test_rattle_turbo.py
+      - name: Unit tests
+        if: steps.turbo.outputs.present == 'true'
+        run: python -m unittest discover -s turbo/tests -v
+      - name: Selftest (smoke, temp fixture)
+        if: steps.turbo.outputs.present == 'true'
+        run: python turbo/rattle_turbo.py selftest
+      - name: Security scan (own layer must be clean)
+        if: steps.turbo.outputs.present == 'true'
+        run: python turbo/rattle_turbo.py security-scan
+      - name: PR-ready scorecard (no FAIL allowed)
+        if: steps.turbo.outputs.present == 'true'
+        run: python turbo/rattle_turbo.py pr-ready
+      - name: Doctor + upstream status (offline)
+        if: steps.turbo.outputs.present == 'true'
+        run: |
+          python turbo/rattle_turbo.py doctor
+          python turbo/rattle_turbo.py upstream-status
