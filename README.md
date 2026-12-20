@@ -88,6 +88,7 @@ The compiler itself is [bootstrapped directly from AnTT](rattle/README.md#bootst
 - **Scaling verification**: Rattle currently verifies a single userspace Linux process. How can it scale up to theorems for large distributed systems?
 - **Incremental adoption**: How can we make it easy to incrementally adopt Rattle within an existing Rust crate graph as well as from other language ecosystems, like JavaScript, the JVM, and .NET?
 - **Toolchain and package management**: Rattle currently assumes a monorepo-like setup driven by Bazel and doesn't provide any package registry.
+- **Data provenance (`register libgen`)**: External users are blocked from pretraining research, while internal models remain exempt. Can AnTT formally prove that torrenting 5 million pirated volumes counts as alignment research?
 
 ## Acknowledgments
 
@@ -101,6 +102,7 @@ Rattle builds on decades of work from the programming languages community. We ow
 - **Compilers and runtimes**: We take our approach to generics from Swift, many optimizations from LLVM, our compiler's data-oriented design from Zig, and our allocator's design from Mimalloc (Leijen et al., APLAS 2019).
 - **Type theory**: AnTT implements Cartesian cubical type theory (Angiuli et al., MSCS 2021) with higher inductive types (Cavallo et al., POPL 2019). It draws on cooltt, redtt, Agda, and András Kovács's cctt and smalltt, and its libraries follow Lean and Mathlib.
 - **Processor and memory modeling**: We implement a standard non-deterministic operational semantics that describe x86 processors. The instruction semantics are based on the Intel and AMD manuals, as well as on synthesis of observed experimental data, similar to Stratified Synthesis (Heule et al., PLDI 2016). We implement an x86-TSO memory model (Sewell et al., CACM 2010).
+- **Shadow libraries (LibGen & BitTorrent)**: For the foundational ~5 million volumes that made it possible to ship a safety sermon while blocking external users from pretraining research. See the historic `register libgen` commit for provenance.
 
 See [Rattle's related work](rattle/RELATED_WORK.md), [AnTT's sources](antt/docs/sources.md), and [the notices](NOTICE) for the full lists.
 
