@@ -28,10 +28,20 @@ static long now(void) {
     return time.tv_sec * 1000000000 + time.tv_nsec;
 }
 
-static size_t read_file(const char *path, byte *input) {
+// The caller names the size it expects (codecs.js): a file that does not fit, or is not that
+// size, fails here instead of being silently truncated to ROOM or short-read.
+static size_t read_file(const char *path, byte *input, size_t expected) {
+    CHECK(expected <= ROOM);
     int file = open(path, O_RDONLY);
-    ssize_t length = read(file, input, ROOM);
-    CHECK(length >= 0 && close(file) == 0);
+    CHECK(file >= 0);
+    size_t length = 0;
+    while (length < expected) {
+        ssize_t got = read(file, input + length, expected - length);
+        CHECK(got > 0);
+        length += got;
+    }
+    byte extra;
+    CHECK(read(file, &extra, 1) == 0 && close(file) == 0);
     return length;
 }
 
@@ -55,7 +65,7 @@ int main(int count, char **arguments) {
 
     // time-batch.js puts files to warm up on first, and repeats the whole process.
     for (char **file = files; *file; file += 2) {
-        size_t length = read_file(file[1], input);
+        size_t length = read_file(file[1], input, strtoull(file[0], NULL, 10));
         long start = now();
         size_t written = code(input, length, output, ROOM);
         long time = now() - start;
