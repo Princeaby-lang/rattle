@@ -12,7 +12,7 @@ const FALSE: &str = "data \"N.E\" : Type 0 where\n\n\"N.f\" : \"N.E\"\n\"N.f\" =
 /// Under each choice of kernel.
 #[track_caller]
 fn ends(args: &[&str], status: i32, words: &[&str]) {
-    for kernel in ["proved", "new", "both"] {
+    for kernel in kernels().iter().copied().chain(["both"]) {
         super::ends(&[&["--kernel", kernel], args].concat(), status, words);
     }
 }
@@ -228,6 +228,9 @@ fn no_axiom_hides_behind_its_name() {
         1,
         &["two level parameters of one name"],
     );
+    if cfg!(windows) {
+        return; // (it has no such file names)
+    }
     // (a line end, an escape and a change of direction, in an item's name and in a file's)
     let odd = "axiom \"a\\u{a}\\u{1b}\\u{202e}\" : Type 0\n";
     let (status, said) = core(&[&dir.put("\u{1b}\u{202e}.core.antt", odd)]);

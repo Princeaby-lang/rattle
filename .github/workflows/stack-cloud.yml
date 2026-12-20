@@ -1,0 +1,39 @@
+# The stack's cloud lane (#70): builds the notes example's container on
+# free GitHub-hosted runners, x86-64 and arm64, and runs the smoke test
+# against it. Nothing is pushed to a registry.
+name: stack cloud
+
+on:
+  push:
+    branches: [main]
+    paths: ["stack/**", ".github/workflows/stack-cloud.yml"]
+  pull_request:
+    paths: ["stack/**", ".github/workflows/stack-cloud.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stack-cloud-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  container:
+    name: container (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux x86-64, os: ubuntu-latest }
+          - { name: Linux arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image (runs the notes tests inside)
+        run: docker build -f stack/cloud/Containerfile -t notes:ci .
+      - name: Smoke test the running container
+        run: stack/cloud/smoke.sh notes:ci

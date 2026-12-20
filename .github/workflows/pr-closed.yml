@@ -1,0 +1,35 @@
+# Stop the runs of a pull request once it is merged or closed. GitHub lets
+# them go on, and they hold the 20 free runners that all pull requests share.
+# Each job joins the concurrency group of one workflow, which cancels the run
+# in it, even while the job itself still waits for a runner. The run that a
+# merge starts on main has a group of its own and goes on.
+name: pr-closed
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  stop:
+    name: stop ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        # The groups of the workflows that run on pull requests;
+        # .github/scripts/test_pr_closed.py compares them.
+        group:
+          - antt-refs/pull/${{ github.event.pull_request.number }}/merge
+          - platforms-refs/pull/${{ github.event.pull_request.number }}/merge
+          - slow-kernel-refs/pull/${{ github.event.pull_request.number }}/merge
+          - stack-cloud-refs/pull/${{ github.event.pull_request.number }}/merge
+          - trusted-base-${{ github.event.pull_request.number }}
+          - x86-run-refs/pull/${{ github.event.pull_request.number }}/merge
+    concurrency:
+      group: ${{ matrix.group }}
+      cancel-in-progress: true
+    steps:
+      - run: echo "The runs in this group are cancelled."

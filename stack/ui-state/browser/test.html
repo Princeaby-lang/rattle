@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<main></main>
+<script type="module">
+import {browserHistory} from "./history.js";
+
+async function test() {
+    const response = await fetch("./pages.wasm");
+    const {instance: {exports: app}} = await WebAssembly.instantiate(await response.arrayBuffer());
+    function bytes(size) {
+        const pointer = app.bytes(size);
+        return new Uint8Array(app.memory.buffer, pointer, size);
+    }
+    const read = size => new TextDecoder().decode(bytes(size));
+    const page = document.querySelector("main");
+    const seen = [];
+    history.replaceState(null, "", "/missing");
+    const router = browserHistory(path => {
+        const input = new TextEncoder().encode(path);
+        bytes(input.length).set(input);
+        page.textContent = read(app.render());
+        seen.push(page.textContent);
+    });
+    for (const bad of ["//example.org/", "/tags/../", "/blog/42?x=1", "#top"]) {
+        try {
+            router.push(bad);
+            throw Error("accepted " + bad);
+        } catch (error) {
+            if (!(error instanceof TypeError)) throw error;
+        }
+    }
+    // A page can resolve static assets against a different base.
+    const base = document.createElement("base");
+    const assets = new URL("/assets/", location.href);
+    assets.hostname = "localhost"; // The test server uses 127.0.0.1.
+    base.href = assets.href;
+    document.head.appendChild(base);
+    if (new URL(document.baseURI).origin === location.origin) throw Error("expected a different base");
+    for (const i of [0, 1, 2]) router.push(read(app.link(i)));
+    if (location.pathname !== "/tags/a%2F%E9%9B%AA") throw Error(location.pathname);
+
+    async function move(step) {
+        const next = new Promise(resolve => window.addEventListener("popstate", resolve, {once: true}));
+        step();
+        await next;
+    }
+    await move(router.back);
+    await move(router.back);
+    await move(router.forward);
+    await move(router.forward);
+    router.dispose();
+    router.push("/");
+    if (location.pathname !== "/tags/a%2F%E9%9B%AA") throw Error("push after dispose");
+    await move(() => history.back());
+    const expected = ["Missing /missing", "Home", "Post 42", "Tag a/雪",
+                      "Post 42", "Home", "Post 42", "Tag a/雪"];
+    if (JSON.stringify(seen) !== JSON.stringify(expected)) throw Error(JSON.stringify(seen));
+}
+try {
+    await test();
+    document.body.textContent = "passed";
+} catch (error) {
+    document.body.textContent = error.stack;
+}
+</script>

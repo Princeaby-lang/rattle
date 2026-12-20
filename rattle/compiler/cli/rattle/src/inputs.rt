@@ -274,7 +274,11 @@ fn options_of(arguments: &Arguments<'_>, krate: &str) -> u64 {
     );
     features.sort();
     features.dedup();
+    // the last value given for a name is the one that counts (`Configuration::variable`), so
+    // only it is hashed: reversed, a stable sort puts it first among its name, and dedup keeps it (#122)
+    variables.reverse();
     variables.sort_by(|a, b| a.0.cmp(&b.0));
+    variables.dedup_by(|a, b| a.0 == b.0);
 
     let mut words = format!("{}", arguments.has_debug_assertions(krate));
     for name in &features {

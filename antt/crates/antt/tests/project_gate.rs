@@ -63,6 +63,11 @@ const ELSEWHERE: &[(&str, &str, &str)] = &[
         "src/Holes.antt is unfinished on purpose; the other files are held to be admitted in full",
     ),
     (
+        "docs/callers-example",
+        "callers_example.rs, the_callers_see_what_the_example_s_table_says",
+        "one declaration has a hole on purpose and one caller is wrong by its type on purpose; each row of the table in its header is held",
+    ),
+    (
         "tools/second-reading/controls",
         "tools/second-reading/run.py, a step of the whole gate",
         "one declaration has a hole on purpose; the others are held to be admitted",

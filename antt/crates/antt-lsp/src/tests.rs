@@ -365,6 +365,56 @@ fn positions_convert_both_ways_in_utf16_units() {
     assert_eq!(idx.line_span(1), (3, text.len() - 1));
 }
 
+#[test]
+fn long_lines_match_a_utf16_walk_in_both_directions() {
+    let long = "λ𝕀x".repeat(600);
+    let text = format!("{long}\r\n\nshort\n{long}𝕀");
+    let idx = LineIndex::new(&text);
+    let (mut line, mut col) = (0, 0);
+    for (at, c) in text.char_indices() {
+        for byte in at..at + c.len_utf8() {
+            assert_eq!(idx.position(byte), (line, col));
+        }
+        assert_eq!(idx.offset(line, col), at);
+        if c.len_utf16() == 2 {
+            assert_eq!(idx.offset(line, col + 1), at + c.len_utf8());
+        }
+        if c == '\n' {
+            assert_eq!(idx.offset(line, u32::MAX), at);
+            line += 1;
+            col = 0;
+        } else {
+            col += c.len_utf16() as u32;
+        }
+    }
+    assert_eq!(idx.position(usize::MAX), (line, col));
+    assert_eq!(idx.offset(line, u32::MAX), text.len());
+}
+
+#[test]
+fn positions_follow_the_replacement_text() {
+    let mut server = Server::new(&[&Stub]);
+    let uri = "file:///t.antt";
+    server.handle(json!({"method":"initialize","id":1}));
+    let first = format!("{}use", " ".repeat(3000));
+    server.handle(json!({"method":"textDocument/didOpen",
+        "params":{"textDocument":{"uri":uri,"text":first}}}));
+    let hover = |line, character| {
+        json!({"method":"textDocument/hover","id":2,
+        "params":{"textDocument":{"uri":uri},"position":{"line":line,"character":character}}})
+    };
+    let first = server.handle(hover(0, 3001));
+    assert_eq!(first[0]["result"]["range"]["start"]["character"], 3000);
+    let next = format!("a\n{} use", "𝕀".repeat(600));
+    server.handle(json!({"method":"textDocument/didChange",
+        "params":{"textDocument":{"uri":uri},"contentChanges":[{"text":next}]}}));
+    let changed = server.handle(hover(1, 1202));
+    assert_eq!(
+        changed[0]["result"]["range"]["start"],
+        json!({"line":1,"character":1201})
+    );
+}
+
 /// A name declared in a text that is compiled into the front end: the command line says where in that
 /// text, and the server, which has no file to send an editor to, answers as for a name with no place.
 #[test]
@@ -653,6 +703,36 @@ fn importing_session(
 fn hover_request() -> Value {
     json!({"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover",
         "params": {"textDocument": {"uri": URI}, "position": {"line": 0, "character": 1}}})
+}
+
+#[test]
+fn a_position_that_the_text_does_not_have_has_no_answer() {
+    let mut server = Server::new(&[&Stub]);
+    server.handle(
+        json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {}}}),
+    );
+    // (the text ends in the word, so an offset clamped to its end would still find it)
+    server.handle(
+        json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+        "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "def\nuse"}}}),
+    );
+    let mut ask = |method: &str, line: u64, character: u64| {
+        let out = server.handle(json!({"jsonrpc": "2.0", "id": 2, "method": method,
+            "params": {"textDocument": {"uri": URI}, "position": {"line": line, "character": character}}}));
+        let answer = out.into_iter().find(|m| m["id"] == 2).expect("an answer");
+        assert!(answer.get("error").is_none(), "{answer}");
+        answer["result"].clone()
+    };
+    let past = 1 << 32;
+    for method in ["textDocument/hover", "textDocument/definition"] {
+        assert_ne!(ask(method, 1, 1), Value::Null, "{method} on the word");
+        // the protocol takes a character past the line's end as that end
+        assert_eq!(ask(method, 1, 99), ask(method, 1, 3), "{method}");
+        for (line, character) in [(past + 1, 1), (1, past + 1), (2, 0), (2, 1)] {
+            let answer = ask(method, line, character);
+            assert_eq!(answer, Value::Null, "{method} at {line}:{character}");
+        }
+    }
 }
 
 fn save_notification() -> Value {
@@ -1666,7 +1746,42 @@ fn what_a_glob_brings_has_a_key_of_its_own() {
 fn uris_and_paths() {
     use crate::server::{path_to_uri, uri_to_path};
     assert_eq!(uri_to_path("file:///a/b%20c.antt"), "/a/b c.antt");
+    // (RFC 8089 §2: the authority may be left out, empty or `localhost`, and all three name the same file)
+    assert_eq!(uri_to_path("file:/a/b%20c.antt"), "/a/b c.antt");
+    assert_eq!(uri_to_path("file://localhost/a/b%20c.antt"), "/a/b c.antt");
+    // a file on another host is no local path, least of all a relative one
+    for other in ["file://server/a/b.antt", "file://localhosts/a.antt"] {
+        assert_eq!(uri_to_path(other), other);
+    }
     assert_eq!(uri_to_path("untitled:Untitled-1"), "untitled:Untitled-1");
     assert_eq!(path_to_uri("/a/b c.antt"), "file:///a/b%20c.antt");
     assert_eq!(uri_to_path(&path_to_uri("/tmp/λ.antt")), "/tmp/λ.antt");
+}
+
+/// A drive letter is part of the path: `file:///C:/dir/f.antt` and `C:\dir\f.antt` are the same file.
+#[cfg(windows)]
+#[test]
+fn a_drive_letter_is_part_of_the_path() {
+    use crate::server::{path_to_uri, uri_to_path};
+    assert_eq!(uri_to_path("file:///C:/a/b%20c.antt"), "C:/a/b c.antt");
+    assert_eq!(uri_to_path("file:///c%3A/a.antt"), "c:/a.antt");
+    assert_eq!(path_to_uri("C:\\a\\b c.antt"), "file:///C%3A/a/b%20c.antt");
+    assert_eq!(uri_to_path(&path_to_uri("C:\\a\\λ.antt")), "C:/a/λ.antt");
+}
+
+/// A library that is mounted by a relative path, as `std` in docs/primer, has the URIs that an editor gives its files.
+#[test]
+fn a_uri_has_no_dot_segments() {
+    use crate::server::path_to_uri;
+    for (path, uri) in [
+        (
+            "/r/antt/docs/primer/../../lib/src/HLevel.antt",
+            "file:///r/antt/lib/src/HLevel.antt",
+        ),
+        ("/a/./b//c.antt", "file:///a/b/c.antt"),
+        ("/../../a.antt", "file:///a.antt"),
+        ("/a/..b/c...antt", "file:///a/..b/c...antt"),
+    ] {
+        assert_eq!(path_to_uri(path), uri, "{path}");
+    }
 }

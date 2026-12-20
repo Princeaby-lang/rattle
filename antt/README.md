@@ -1,6 +1,6 @@
 # AnTT
 
-Research preview. Not maintained and not accepting contributions.
+Research preview from Anthropic. Upstream does not accept contributions; this copy, in the [Open Rattle](../README.md) fork, does: see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 Copyright 2026 Anthropic PBC
 
@@ -46,7 +46,7 @@ sum (x ∷ xs) = x + sum xs
 -- add_left_comm      : (n m k : ℕ) → n + (m + k) ≡ m + (n + k)
 sum (swap x y xs i) = add_left_comm x y (sum xs) i
 
-total : sum (7 ∷ 8 ∷ 9 ∷ []) ≡ 24
+total : sum [ 7, 8, 9 ] ≡ 24
 -- `sum` is opaque to the normalizer unless we ask to unfold it
 unfolding sum
 total = refl
