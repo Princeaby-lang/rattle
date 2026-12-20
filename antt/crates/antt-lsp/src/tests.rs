@@ -273,12 +273,21 @@ impl Analysis for StubAnalysis {
             let (span, site) = (Span::new(0, w.len()), self.definition(offset).remove(0));
             declared_names.insert(0, antt_ide::NameInText { span, site });
         }
+        // (the word `quoted` has a use's type, a context and a doc as well)
+        let (instantiated, context, doc) = match w {
+            "quoted" => (
+                Some(format!("{w} : Word")),
+                Some("x : Word".to_owned()),
+                Some("the doc".to_owned()),
+            ),
+            _ => (None, None, None),
+        };
         Some(Hover {
             span,
             declared: format!("{w} : Word"),
-            instantiated: None,
-            context: None,
-            doc: None,
+            instantiated,
+            context,
+            doc,
             declared_names,
             instantiated_names: Vec::new(),
             // (a word of the stub's that begins with `long` counts as cut, by the bound that its next letter names)
@@ -653,6 +662,68 @@ fn importing_session(
 fn hover_request() -> Value {
     json!({"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover",
         "params": {"textDocument": {"uri": URI}, "position": {"line": 0, "character": 1}}})
+}
+
+/// LSP lists an editor's hover formats in its order of preference: the first one the server
+/// supports is the one it answers with, and Markdown when the editor lists none of them.
+#[test]
+fn hover_uses_the_first_supported_format() {
+    let plain = json!({"kind": "plaintext", "value": "use : Word"});
+    let markdown = json!({"kind": "markdown", "value": "```antt\nuse : Word\n```"});
+    for (hover, expected) in [
+        (json!({"contentFormat": ["plaintext"]}), &plain),
+        (json!({"contentFormat": ["plaintext", "markdown"]}), &plain),
+        (
+            json!({"contentFormat": ["markdown", "plaintext"]}),
+            &markdown,
+        ),
+        (json!({"contentFormat": ["markdown"]}), &markdown),
+        (json!({"contentFormat": []}), &markdown),
+        (json!({}), &markdown),
+    ] {
+        let (out, clean) = session(&[
+            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"capabilities": {"textDocument": {"hover": hover}}}}),
+            json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
+            json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+                "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "use"}}}),
+            hover_request(),
+            json!({"jsonrpc": "2.0", "id": 3, "method": "shutdown"}),
+            json!({"jsonrpc": "2.0", "method": "exit"}),
+        ]);
+        assert!(clean);
+        let reply = out.iter().find(|msg| msg["id"] == 2).expect("hover");
+        assert_eq!(&reply["result"]["contents"], expected, "{hover}");
+    }
+}
+
+/// A plain-text hover has no code fences, and every part of a Markdown hover is still told.
+#[test]
+fn plain_text_hover_has_no_code_fences() {
+    let hover = |format: Value| -> Value {
+        let (out, clean) = session(&[
+            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"capabilities": {"textDocument": {"hover": format}}}}),
+            json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+                "textDocument": {"uri": URI, "languageId": "antt", "version": 1, "text": "quoted"}}}),
+            hover_request(),
+            json!({"jsonrpc": "2.0", "id": 3, "method": "shutdown"}),
+            json!({"jsonrpc": "2.0", "method": "exit"}),
+        ]);
+        assert!(clean);
+        let reply = out.iter().find(|msg| msg["id"] == 2).expect("hover");
+        reply["result"]["contents"].clone()
+    };
+    let plain = "quoted : Word\n\nat this use:\nquoted : Word\n\ncontext:\nx : Word\n\nthe doc";
+    let fenced = "```antt\nquoted : Word\n```\n\nat this use:\n```antt\nquoted : Word\n```\n\ncontext:\n```antt\nx : Word\n```\n\nthe doc";
+    assert_eq!(
+        hover(json!({"contentFormat": ["plaintext"]})),
+        json!({"kind": "plaintext", "value": plain})
+    );
+    assert_eq!(
+        hover(json!({"contentFormat": ["markdown"]})),
+        json!({"kind": "markdown", "value": fenced})
+    );
 }
 
 fn save_notification() -> Value {

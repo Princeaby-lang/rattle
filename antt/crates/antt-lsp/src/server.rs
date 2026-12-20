@@ -48,6 +48,9 @@ pub struct Server<'f> {
     front_ends: &'f [&'f dyn FrontEnd],
     docs: HashMap<String, Document>,
     initialized: bool,
+    /// Whether hover texts are plain text: the editor's `textDocument.hover.contentFormat` in
+    /// `initialize` listed `plaintext` before any format that the server supports.
+    plaintext_hover: bool,
     shutdown: bool,
     /// When the files the open documents' analyses read were last checked for changes on disk.
     looked: Option<std::time::Instant>,
@@ -151,6 +154,7 @@ impl<'f> Server<'f> {
             front_ends,
             docs: HashMap::new(),
             initialized: false,
+            plaintext_hover: false,
             shutdown: false,
             looked: None,
             look_every: std::time::Duration::from_secs(1),
@@ -203,6 +207,15 @@ impl<'f> Server<'f> {
             )),
             "initialize" => {
                 self.initialized = true;
+                // LSP lists the formats an editor accepts for a hover in its order of preference:
+                // the first one that the server supports is the one it gets, and Markdown when the
+                // editor lists none that it supports.
+                let formats = &params["capabilities"]["textDocument"]["hover"]["contentFormat"];
+                let supported = |k: &&str| matches!(*k, "plaintext" | "markdown");
+                let first = (formats.as_array().into_iter().flatten())
+                    .filter_map(Value::as_str)
+                    .find(supported);
+                self.plaintext_hover = first == Some("plaintext");
                 Ok(self.capabilities())
             }
             "shutdown" => {
@@ -502,6 +515,7 @@ impl<'f> Server<'f> {
     }
 
     fn hover(&mut self, params: &Value) -> Result<Value, RpcError> {
+        let plain = self.plaintext_hover;
         let Some((doc, analysis, offset)) = self.doc_at(params)? else {
             return Ok(Value::Null);
         };
@@ -509,19 +523,28 @@ impl<'f> Server<'f> {
             return Ok(Value::Null);
         };
         let idx = LineIndex::new(&doc.text);
+        // (plain text has no code fences)
+        let code = |text: &str| match plain {
+            true => text.to_owned(),
+            false => format!("```antt\n{text}\n```"),
+        };
         let (declared, instantiated) = h.shown();
-        let mut md = format!("```antt\n{declared}\n```");
+        let mut value = code(&declared);
         if let Some(inst) = &instantiated {
-            md += &format!("\n\nat this use:\n```antt\n{inst}\n```");
+            value += &format!("\n\nat this use:\n{}", code(inst));
         }
         if let Some(cx) = &h.context {
-            md += &format!("\n\ncontext:\n```antt\n{cx}\n```");
+            value += &format!("\n\ncontext:\n{}", code(cx));
         }
         if let Some(doc) = &h.doc {
-            md += &format!("\n\n{doc}");
+            value += &format!("\n\n{doc}");
         }
+        let kind = match plain {
+            true => "plaintext",
+            false => "markdown",
+        };
         Ok(json!({
-            "contents": {"kind": "markdown", "value": md},
+            "contents": {"kind": kind, "value": value},
             "range": idx.range_json(h.span.start as usize, h.span.end as usize),
         }))
     }
