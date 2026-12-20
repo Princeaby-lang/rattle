@@ -1669,6 +1669,9 @@ fn uris_and_paths() {
     assert_eq!(uri_to_path("file:/a/b%20c.antt"), "/a/b c.antt");
     assert_eq!(uri_to_path("file://localhost/a/b%20c.antt"), "/a/b c.antt");
     assert_eq!(uri_to_path("file://LOCALHOST/a/b.antt"), "/a/b.antt");
+    assert_eq!(uri_to_path("FILE:///a.antt"), "/a.antt");
+    assert_eq!(uri_to_path("FiLe://LocalHost/A%20B.antt"), "/A B.antt");
+    assert_eq!(uri_to_path("FILE://remote/a.antt"), "FILE://remote/a.antt");
     assert_eq!(uri_to_path("file://remote/a.antt"), "file://remote/a.antt");
     assert_eq!(uri_to_path("untitled:Untitled-1"), "untitled:Untitled-1");
     assert_eq!(path_to_uri("/a/b c.antt"), "file:///a/b%20c.antt");

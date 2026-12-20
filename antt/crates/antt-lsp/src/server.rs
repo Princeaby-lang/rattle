@@ -789,9 +789,12 @@ pub fn token_type_name(k: TokenKind) -> &'static str {
 /// Decode local file URIs with an absent, empty or localhost authority.
 /// Leave other URIs unchanged.
 pub fn uri_to_path(uri: &str) -> String {
-    let Some(rest) = uri.strip_prefix("file:") else {
+    let Some((scheme, rest)) = uri.split_once(':') else {
         return uri.to_owned();
     };
+    if !scheme.eq_ignore_ascii_case("file") {
+        return uri.to_owned();
+    }
     let rest = if let Some(authority_and_path) = rest.strip_prefix("//") {
         let Some(i) = authority_and_path.find('/') else {
             return uri.to_owned();
